@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conte Rush デモ</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "pako": "./vendor/pako/pako.esm.mjs"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="css/style.css?v=cr583=1&cut-form-align-150-269&cr289=1&cr370=1&cr371=1&cr374=1&cr375=1&cr376=1&cr377=1&cr424=2&timeSaved=1&cr-ui-486=1&cr500=1&cr501=1&cr502=1&cr632=1&cr636=1&cr637=1&cr638=1" />
+  </head>
+  <body data-state="idle" data-auth-state="unauthenticated" data-access="none" data-session-mode="demo">
+    <div id="auth-gate" class="auth-gate" hidden>
+      <section class="auth-card" data-gate-panel="loading">
+        <h1>conte-rush</h1>
+        <p>確認しています…</p>
+      </section>
+      <section class="auth-card" data-gate-panel="unconfigured" hidden>
+        <h1>conte-rush</h1>
+        <p>Supabase設定が未完了です</p>
+        <p class="auth-help">
+          <code>js/runtime-config.js</code> に Project URL と anon key を入れてください。service role
+          は置かないでください。
+        </p>
+      </section>
+      <section class="auth-card" data-gate-panel="unauthenticated" hidden>
+        <h1>conte-rush</h1>
+        <form id="gate-login-form" class="auth-form">
+          <label class="auth-field">
+            メールアドレス
+            <input
+              id="gate-email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              required
+            />
+          </label>
+          <button id="gate-send-link" type="submit">ログインリンクを送る</button>
+          <p id="gate-login-message" class="auth-message" role="status"></p>
+        </form>
+        <div id="gate-demo-entry" class="gate-demo-entry" hidden>
+          <button id="gate-start-demo" type="button">デモを試す</button>
+          <p class="auth-help">
+            自分の絵コンテPDFで、Panel / Cut取得からRush確認まで体験できます。再読み込みで作業内容は消えます。
+          </p>
+        </div>
+        <nav class="legal-nav" aria-label="ご利用案内">
+          <a href="legal/privacy.html">プライバシー</a>
+          <a href="legal/terms.html">利用規約</a>
+          <a href="legal/index.html">ご利用案内</a>
+          <a href="download/index.html">Local（Mac）</a>
+        </nav>
+      </section>
+      <section class="auth-card" data-gate-panel="checking_access" hidden>
+        <h1>conte-rush</h1>
+        <p>利用権を確認しています…</p>
+      </section>
+      <section class="auth-card" data-gate-panel="denied" hidden>
+        <h1>conte-rush</h1>
+        <p>利用権がありません</p>
+        <p class="auth-help">社内利用の場合は、配布されたコードを入力するか、管理者に連絡してください。</p>
+        <div id="denied-invite-slot" class="denied-invite-slot">
+          <p>社内からコードを受け取った方</p>
+          <label class="auth-field">
+            招待コード
+            <input
+              id="denied-invite-code"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              inputmode="text"
+            />
+          </label>
+          <button id="denied-invite-submit" type="button">コードで利用を開始</button>
+          <p id="denied-invite-status" class="auth-message" role="status"></p>
+        </div>
+        <div id="denied-upgrade-slot" class="denied-upgrade-slot">
+          <h2 class="denied-plan-title">conte-rush 月額プラン</h2>
+          <ul class="denied-plan-facts">
+            <li>通常価格 月額500円（税込）</li>
+            <li>ローンチ価格 月額100円（税込）・先着20名</li>
+            <li>ローンチ価格での契約を継続している間は、月額100円（税込）で利用できます</li>
+            <li>解約後に再契約する場合は、その時点の新規契約価格が適用されます</li>
+            <li>毎月自動更新される、期間の定めのない月額契約です（年払いではありません）</li>
+            <li>初回申込時に支払い、その後は毎月支払いが発生します</li>
+            <li>1年間継続した場合の支払額の目安: ローンチ価格 1,200円（税込） / 通常価格 6,000円（税込）</li>
+            <li>決済完了後、利用権が反映されてから利用できます</li>
+            <li>Account の「契約を管理」から、いつでも次回更新を停止できます</li>
+            <li>解約後も、現在の契約期間終了まで利用できます</li>
+          </ul>
+          <nav class="legal-nav" aria-label="購入前の確認">
+            <a href="legal/terms.html">利用規約</a>
+            <a href="legal/privacy.html">プライバシーポリシー</a>
+            <a href="legal/tokusho.html">特定商取引法に基づく表記</a>
+            <a href="legal/cancel.html">解約について</a>
+          </nav>
+          <p id="denied-checkout-status" class="auth-message" role="status"></p>
+          <button id="denied-checkout" type="button" hidden>利用契約を開始する</button>
+          <button id="denied-portal" type="button" hidden>契約を管理</button>
+          <button id="denied-recheck" type="button" hidden>利用権を再確認</button>
+        </div>
+        <button type="button" data-gate-logout>ログアウト</button>
+      </section>
+      <section class="auth-card" data-gate-panel="needs_activation" hidden>
+        <h1>conte-rush</h1>
+        <p>このMacアプリを使うには Local License が必要です。</p>
+        <p class="auth-help">
+          制作データはこの端末に残します。確認コードとURLだけを使い、制作ファイルは送りません。
+        </p>
+        <button id="gate-activate-local" type="button">このMacを有効化する</button>
+        <div id="gate-activate-flow" class="activate-flow" hidden>
+          <p class="auth-help">ブラウザで次のページを開いてください。</p>
+          <p id="gate-activate-url" class="auth-help activate-url"></p>
+          <button id="gate-activate-copy-url" type="button">URLをコピー</button>
+          <p class="auth-help">確認コード</p>
+          <p id="gate-activate-user-code" class="activate-user-code"></p>
+          <button id="gate-activate-copy-code" type="button">コードをコピー</button>
+          <p id="gate-activate-status" class="auth-message" role="status"></p>
+          <button id="gate-activate-cancel" type="button">キャンセル</button>
+          <button id="gate-activate-retry" type="button">やり直す</button>
+        </div>
+        <p id="gate-activate-message" class="auth-message" role="status"></p>
+        <div id="license-debug-panel-gate" class="license-debug-panel" hidden>
+          <p>Debug license fixtures</p>
+          <div class="license-debug-actions">
+            <button type="button" data-license-debug="paid">paid</button>
+            <button type="button" data-license-debug="internal">internal</button>
+            <button type="button" data-license-debug="active">active</button>
+            <button type="button" data-license-debug="grace">grace</button>
+            <button type="button" data-license-debug="expiring">expiring</button>
+            <button type="button" data-license-debug="expired">expired</button>
+            <button type="button" data-license-debug="invalid">invalid</button>
+            <button type="button" data-license-debug="clear">missing</button>
+          </div>
+        </div>
+      </section>
+      <section class="auth-card" data-gate-panel="network_error" hidden>
+        <h1>conte-rush</h1>
+        <p>利用権を確認できませんでした。ネットワークを確認してください。</p>
+        <button id="gate-retry" type="button">再試行</button>
+        <button type="button" data-gate-logout>ログアウト</button>
+      </section>
+    </div>
+
+    <div id="app-shell" class="app-shell">
+    <header class="toolbar">
+      <h1>conte-rush</h1>
+      <label class="file-picker">
+        <span class="file-picker-button">PDFを選択</span>
+        <input id="pdf-input" type="file" accept="application/pdf" />
+      </label>
+      <p id="file-name" class="file-name"></p>
+      <div id="account-bar" class="account-bar">
+        <p id="account-email" class="account-email" hidden></p>
+        <p id="account-access" class="account-access" hidden></p>
+        <p id="dev-mode-badge" class="dev-mode-badge" hidden>DEV MODE</p>
+        <p id="demo-session-note" class="demo-session-note" hidden>
+          再読み込みで作業内容は消えます
+        </p>
+        <p id="demo-edition-label" class="demo-edition-label" hidden>デモ版</p>
+        <p
+          id="save-status"
+          class="save-status"
+          title="この端末のブラウザに保存されます。クラウドには保存しません。"
+          hidden
+        ></p>
+        <button id="persist-retry-button" type="button" hidden>再試行</button>
+        <button id="projects-button" type="button" hidden>Projects</button>
+        <a id="account-legal" class="account-legal-link" href="legal/index.html" hidden>解約・表記</a>
+        <button id="account-portal" type="button" hidden>契約を管理</button>
+        <button id="account-logout" type="button" hidden>ログアウト</button>
+      </div>
+    </header>
+
+    <main class="app">
+      <p id="status" class="status" role="status" hidden></p>
+      <p id="license-banner" class="license-banner" hidden role="status"></p>
+      <p id="license-reactivate-row" class="license-reactivate-row" hidden>
+        <button id="license-reactivate" type="button">このMacを再有効化</button>
+      </p>
+      <div id="license-debug-panel" class="license-debug-panel" hidden>
+        <p>Debug license fixtures</p>
+        <div class="license-debug-actions">
+          <button type="button" data-license-debug="paid">paid</button>
+          <button type="button" data-license-debug="internal">internal</button>
+          <button type="button" data-license-debug="active">active</button>
+          <button type="button" data-license-debug="grace">grace</button>
+          <button type="button" data-license-debug="expiring">expiring</button>
+          <button type="button" data-license-debug="expired">expired</button>
+          <button type="button" data-license-debug="invalid">invalid</button>
+          <button type="button" data-license-debug="clear">missing</button>
+          <button type="button" data-license-debug="observe-expired">observe expired</button>
+          <button type="button" data-license-debug="refresh">refresh lock</button>
+        </div>
+      </div>
+      <p id="persist-toast" class="persist-toast" hidden role="status"></p>
+      <p id="save-backup-hint" class="save-backup-hint" hidden>
+        大切な作業は .conterush でバックアップできます
+      </p>
+      <div id="restore-recovery" class="restore-recovery" hidden>
+        <p id="restore-recovery-message" class="restore-recovery-message"></p>
+        <div class="restore-recovery-actions">
+          <button id="restore-recovery-projects" type="button">Projects を開く</button>
+          <button id="restore-recovery-retry" type="button">再試行</button>
+          <button id="restore-recovery-pdf" type="button">元のPDFを選び直す</button>
+        </div>
+      </div>
+
+      <div class="workspace">
+                        <div class="workspace-stage-a workspace-stage-b">
+          <div class="workspace-row workspace-row-source">
+<section class="viewer" data-workspace-region="pdf" aria-labelledby="pdf-heading">
+            <h2 class="workspace-section-heading" id="pdf-heading">PDF</h2>
+            <div class="viewer-main">
+              <div class="page-zoom-box">
+                <div class="page-stage">
+                  <canvas id="pdf-canvas"></canvas>
+                  <div id="panel-overlay" class="panel-overlay"></div>
+                </div>
+              </div>
+              <button id="pdf-empty-open" class="pdf-empty-open" type="button">
+                <span class="pdf-empty-open-plus" aria-hidden="true">+</span>
+                <span class="pdf-empty-open-label">PDFを選択</span>
+              </button>
+            </div>
+          </section>
+            <div class="workspace-source-right">
+<section
+            class="panel-sidebar"
+            data-workspace-region="provisional"
+            aria-labelledby="provisional-heading"
+          >
+            <h2 class="workspace-section-heading" id="provisional-heading">仮Panel</h2>
+            <details id="time-research-saved" class="panel-counts" hidden>
+              <summary>保存済みTIME研究（ライブOCRではない）</summary>
+              <p>Macで既に取った 451 Vision / 458 取消・罫線除外フラグ / 481 E/G双読を表示します。いまこのブラウザで認識し直していません。印刷スロット p頁:r段であり、Cut所属には結びません。Cut確定尺・Rush・保存へは書きません。</p>
+              <p id="time-research-saved-sha"></p>
+              <p id="time-research-live-ocr"></p>
+              <button type="button" id="time-research-saved-open">全段ビューアを開く</button>
+              <p id="time-research-saved-status"></p>
+              <div id="time-research-saved-page" class="time-saved-page"></div>
+            </details>
+            <details id="cut-groups-dev" class="panel-counts" hidden>
+              <summary id="cut-groups-dev-summary">開発用 Cutグループ 0件</summary>
+              <details id="research-preview-dev" class="cut-dev-fold" open>
+                <summary id="research-preview-dev-summary">研究用プレビュー 再生対象 0 / 保留 0</summary>
+                <p>Webの尺は未読です。未読の行だけ、下のフレーム数を手動補完として、開いている空の検証用プロジェクトへ登録します。</p>
+                <label>未読尺の補完フレーム <input id="research-duration-frames" type="number" min="1" step="1" /></label>
+                <button type="button" id="research-preview-play">検証用プロジェクトへ登録</button>
+                <button type="button" id="range-registration-play">範囲研究を検証用プロジェクトへ登録</button>
+                <p id="range-registration-status"></p>
+                <button type="button" id="panel-snapshot-pilot">固定JPEGを保存する</button>
+                <label><input id="panel-snapshot-pilot-use" type="checkbox" checked /> Rushで固定JPEGを使う</label>
+                <p id="panel-snapshot-pilot-status"></p>
+                <button type="button" id="research-preview-clear">再生表示をリセット</button>
+                <p id="research-preview-status"></p>
+                <ol id="research-preview-list" class="cut-dev-scroll"></ol>
+                <hr />
+                <p>尺確認は試験機能です。Timeline・Cut尺・Project保存には書き込みません。</p>
+                <label><input id="time-review-limit-20" type="checkbox" checked /> 最初の20Cutのみ（操作性試験）</label>
+                <button type="button" id="time-review-open">尺を確認（試験）</button>
+                <p id="time-review-status"></p>
+              </details>
+              <details id="cut-analysis-dev" class="cut-dev-fold" open>
+                <summary id="cut-analysis-dev-summary">解析結果 0行 / 範囲確定候補 0 / 範囲保留 0 / 番号領域 0</summary>
+                <ol id="cut-analysis-dev-list" class="cut-dev-scroll"></ol>
+              </details>
+              <details id="cut-group-lines-dev" class="cut-dev-fold" open>
+                <summary id="cut-group-lines-dev-summary">Cutグループ一覧 0件</summary>
+                <ol id="cut-groups-dev-list" class="cut-dev-scroll"></ol>
+              </details>
+              <details id="cut-provisional-dev" class="cut-dev-fold">
+                <summary id="cut-provisional-dev-summary">開発用 暫定Cut/Panel OFF</summary>
+                <p id="cut-provisional-dev-note">localhost の自動取得が、絵の段ごとの境界で Cut と Panel を製品の登録先へ書きます。欄内より明らかに大きい margin-circle だけを、その行に他の候補が無いとき境界にします。それ以外は候補のままです。BANKと判断できた開始の絵は新規Cutに入れず、仮Panelは残します。比較するときは URL に bankSuppress=0 を付けます。専用の登録操作はありません。</p>
+                <ol id="cut-provisional-dev-list" class="cut-dev-scroll"></ol>
+              </details>
+            </details>
+            <p id="panel-counts" class="panel-counts">全0件 / このページ0件</p>
+            <div class="material-items">
+              <div id="material-candidates" class="material-group">
+                <p id="panel-pool-message" class="panel-pool-message" role="status"></p>
+                <ul id="panel-list" class="panel-list"></ul>
+              </div>
+              <div class="material-group" id="material-acquired" hidden>
+                <p id="panel-pool-counts" class="panel-counts" hidden></p>
+                <ul id="panel-pool" class="panel-pool-list"></ul>
+              </div>
+            </div>
+          </section>
+<section
+            class="cut-register"
+            data-workspace-region="cut-register"
+            aria-label="Cut登録"
+          >
+            <h2 class="workspace-section-heading">Cut登録</h2>
+            <p id="cut-form-target" class="cut-form-target" role="status">作成対象: 通常 / 選択Panel 0件（なし）</p>
+            <div class="cut-selected-actions">
+              <button id="cut-add-next-panel" type="button">次のPanelを追加</button>
+              <button id="cut-restore-required" type="button" hidden>必須Panelを戻す</button>
+            </div>
+            <p id="cut-next-panel-status" class="cut-next-panel-status" role="status"></p>
+            <p id="cut-required-warning" class="cut-required-warning" role="status" hidden></p>
+            <form id="cut-form" class="cut-form cut-form-new">
+              <div class="cut-form-fields">
+                <label>
+                  CUT番号
+                  <span class="field-with-clear cut-number-compact">
+                    <input id="cut-number-input" type="text" autocomplete="off" />
+                    <button
+                      id="cut-number-clear"
+                      type="button"
+                      class="field-clear"
+                      aria-label="CUT番号をクリア"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </label>
+                <label>
+                  尺
+                  <span class="duration-parts">
+                    <input
+                      id="cut-duration-seconds"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      aria-label="秒"
+                    />
+                    <span class="duration-parts-sep" aria-hidden="true">+</span>
+                    <input
+                      id="cut-duration-frames"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      aria-label="コマ"
+                    />
+                    <input id="cut-duration-input" type="hidden" />
+                    <button
+                      id="cut-duration-clear"
+                      type="button"
+                      class="field-clear"
+                      aria-label="尺をクリア"
+                    >
+                      ×
+                    </button>
+                  </span>
+                </label>
+              </div>
+              <div class="cut-register-actions">
+                <button id="cut-add" type="button">追加</button>
+                <button id="cut-insert" type="button" disabled>挿入</button>
+              </div>
+            </form>
+            <p id="cut-message" class="cut-message" role="status"></p>
+          </section>
+            </div>
+          </div>
+          <div class="workspace-row workspace-row-cut">
+<section class="pdf-ops" data-workspace-region="pdf-ops" aria-labelledby="pdf-ops-heading">
+            <h2 class="workspace-section-heading visually-hidden" id="pdf-ops-heading">PDF操作</h2>
+            <nav class="pager" aria-label="ページ操作">
+              <input
+                id="page-scrubber"
+                class="page-scrubber"
+                type="range"
+                min="1"
+                max="1"
+                value="1"
+                step="1"
+                disabled
+                aria-label="PDFページ"
+              />
+              <div class="pager-row">
+                <button id="prev-page" type="button" disabled>前へ</button>
+                <span id="page-info" class="page-info">
+                  <input
+                    id="page-jump"
+                    class="page-jump"
+                    type="number"
+                    min="1"
+                    step="1"
+                    inputmode="numeric"
+                    aria-label="ページ番号"
+                    disabled
+                  />
+                  <span class="page-info-sep" aria-hidden="true"> / </span>
+                  <span id="page-count" class="page-count"></span>
+                </span>
+                <button id="next-page" type="button" disabled>次へ</button>
+                <div class="view-zoom" role="group" aria-label="表示倍率">
+                  <button id="view-zoom-out" type="button" disabled>−</button>
+                  <span id="view-zoom-label">100%</span>
+                  <button id="view-zoom-in" type="button" disabled>+</button>
+                  <button id="view-zoom-fit" type="button" disabled>Fit</button>
+                </div>
+              </div>
+            </nav>
+            <div class="panel-place-bar">
+              <section id="auto-acquire" class="auto-acquire" hidden>
+                <div class="auto-acquire-target" hidden>
+                  <span class="auto-acquire-target-label">対象ページ</span>
+                  <label>
+                    <input
+                      type="radio"
+                      name="auto-acquire-scope"
+                      value="all"
+                      checked
+                    />
+                    <span id="auto-acquire-all-label">すべて</span>
+                  </label>
+                  <label>
+                    <input
+                      type="radio"
+                      name="auto-acquire-scope"
+                      value="range"
+                    />
+                    ページ指定
+                    <input
+                      id="auto-acquire-from"
+                      type="number"
+                      min="1"
+                      value="1"
+                      disabled
+                    />
+                    ～
+                    <input
+                      id="auto-acquire-to"
+                      type="number"
+                      min="1"
+                      value="1"
+                      disabled
+                    />
+                  </label>
+                </div>
+                <button id="auto-acquire-panels" type="button">
+                  自動取得
+                </button>
+                <button id="auto-acquire-stop" type="button" hidden>
+                  停止
+                </button>
+                <button id="auto-acquire-add-frame" type="button" hidden>
+                  選択Frameを追加
+                </button>
+                <button id="auto-acquire-delete-frame" type="button" hidden>
+                  選択Frameを削除
+                </button>
+                <button id="auto-acquire-discard" type="button" hidden>
+                  取得結果を破棄
+                </button>
+              </section>
+              <button
+                id="manual-place-toggle"
+                type="button"
+                hidden
+                aria-expanded="false"
+                aria-controls="manual-place"
+              >
+                手動でPanelを取得
+              </button>
+              <div id="manual-place" class="manual-place">
+                <div class="place-modes" role="group" aria-label="Panel登録モード">
+                  <button id="place-mode-frame" type="button" aria-pressed="true">
+                    選択フレーム
+                  </button>
+                  <button id="place-mode-drag" type="button" aria-pressed="false">
+                    ドラッグ
+                  </button>
+                </div>
+                <label class="aspect-lock">
+                  <input id="aspect-lock" type="checkbox" checked />
+                  16:9を維持
+                </label>
+                <button id="capture-panel" type="button">画像取得</button>
+              </div>
+              <div class="history-actions">
+                <button id="undo" type="button" disabled>Undo</button>
+                <button id="redo" type="button" disabled>Redo</button>
+              </div>
+              <p id="panel-place-message" class="panel-place-message" role="status"></p>
+              <div
+                id="acquire-progress"
+                class="acquire-progress"
+                hidden
+                role="status"
+                aria-live="polite"
+              >
+                <div class="acquire-progress-title">
+                  <span class="acquire-progress-heading">絵コンテを解析中</span>
+                  <span id="acquire-progress-percent" class="acquire-progress-percent">0%</span>
+                </div>
+                <div class="acquire-progress-track" aria-hidden="true">
+                  <div id="acquire-progress-fill" class="acquire-progress-fill"></div>
+                </div>
+                <div class="acquire-progress-row">
+                  <span id="acquire-progress-phase" class="acquire-progress-phase"></span>
+                  <span id="acquire-progress-count" class="acquire-progress-count"></span>
+                </div>
+                <div class="acquire-progress-row">
+                  <span id="acquire-progress-elapsed"></span>
+                  <span id="acquire-progress-remaining"></span>
+                </div>
+              </div>
+            </div>
+          </section>
+<section
+            class="cut-list-region"
+            data-workspace-region="cut-list"
+            aria-labelledby="cut-list-heading"
+          >
+            <h2 class="workspace-section-heading" id="cut-list-heading">Cut</h2>
+            <div class="cut-list-order" role="group" aria-label="Cut一覧の並び">
+              <button id="cut-order-number" type="button" aria-pressed="true">番号順</button>
+              <button id="cut-order-pdf" type="button" aria-pressed="false">PDF順</button>
+            </div>
+            <ul id="cut-list" class="cut-list" tabindex="-1"></ul>
+          </section>
+          </div>
+          <div class="workspace-row workspace-row-edit">
+<section
+            class="motion-region"
+            data-workspace-region="motion"
+            aria-labelledby="motion-heading"
+          >
+            <h2 class="workspace-section-heading" id="motion-heading">Motion</h2>
+            <div class="motion-workflow">
+            <div class="motion-workflow-meta">
+            <p id="selected-panel-title" class="selected-panel-title" hidden></p>
+            <section
+              id="panel-placement-editor"
+              class="panel-placement-editor"
+              aria-label="配置"
+              hidden
+            >
+              <p class="workspace-region-label">配置</p>
+              <p id="panel-placement-status" class="panel-placement-status">Timeline未配置</p>
+              <div id="panel-placement-body" hidden>
+                <p id="panel-placement-meta" class="panel-placement-meta"></p>
+                <div class="panel-placement-fields">
+                  <label>
+                    Start
+                    <input
+                      id="panel-placement-start"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                    />
+                    f
+                  </label>
+                  <label>
+                    Duration
+                    <input
+                      id="panel-placement-duration"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                    />
+                    f
+                  </label>
+                  <button id="panel-placement-apply" type="button">更新</button>
+                </div>
+              </div>
+              <div id="panel-placement-unplaced" hidden>
+                <label>
+                  Start
+                  <input
+                    id="panel-placement-add-start"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                  />
+                  f
+                </label>
+                <button id="panel-placement-add" type="button">配置</button>
+              </div>
+            </section>
+            </div>
+                <section id="motion-editor" class="motion-editor" aria-label="Motion">
+                  <p data-role="status" class="motion-status"></p>
+                  <ul data-role="rows" class="motion-rows"></ul>
+                  <p data-role="empty" class="motion-empty" hidden></p>
+                  <div data-role="stage-wrap" class="motion-stage-wrap" hidden>
+                    <div class="motion-edit-body">
+                    <div class="motion-stage">
+                      <img data-role="image" alt="Motion 編集中の Panel" />
+                      <div
+                        data-role="start"
+                        data-frame="start"
+                        class="motion-frame is-start"
+                        hidden
+                      >
+                        <span class="motion-frame-label">START</span>
+                        <span data-corner="nw" class="motion-handle"></span>
+                        <span data-corner="ne" class="motion-handle"></span>
+                        <span data-corner="sw" class="motion-handle"></span>
+                        <span data-corner="se" class="motion-handle"></span>
+                      </div>
+                      <div
+                        data-role="end"
+                        data-frame="end"
+                        class="motion-frame is-end"
+                        hidden
+                      >
+                        <span class="motion-frame-label">END</span>
+                        <span data-corner="nw" class="motion-handle"></span>
+                        <span data-corner="ne" class="motion-handle"></span>
+                        <span data-corner="sw" class="motion-handle"></span>
+                        <span data-corner="se" class="motion-handle"></span>
+                      </div>
+                    </div>
+                    <div class="motion-controls">
+                    <div class="motion-presets" role="group" aria-label="Motionプリセット">
+                      <button type="button" data-preset="none">Motionなし</button>
+                      <button type="button" data-preset="pan">PAN</button>
+                      <button type="button" data-preset="tu">TU</button>
+                      <button type="button" data-preset="tb">TB</button>
+                    </div>
+                    <div class="motion-target" role="group" aria-label="編集する画角">
+                      <button type="button" data-target="start" aria-pressed="true">
+                        STARTを編集
+                      </button>
+                      <button type="button" data-target="end" aria-pressed="false">
+                        ENDを編集
+                      </button>
+                    </div>
+                    <p data-role="target-status" class="motion-target-status">編集中: START</p>
+                    <div class="motion-numeric" data-role="numeric-wrap">
+                      <fieldset class="motion-numeric-group">
+                        <legend>START</legend>
+                        <label>
+                          X
+                          <input
+                            data-role="start-x"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label>
+                          Y
+                          <input
+                            data-role="start-y"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label>
+                          Scale
+                          <span class="motion-numeric-scale">
+                            <input
+                              data-role="start-scale"
+                              type="text"
+                              inputmode="decimal"
+                              autocomplete="off"
+                            />
+                            <span>%</span>
+                          </span>
+                        </label>
+                      </fieldset>
+                      <fieldset class="motion-numeric-group">
+                        <legend>END</legend>
+                        <label>
+                          X
+                          <input
+                            data-role="end-x"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label>
+                          Y
+                          <input
+                            data-role="end-y"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label>
+                          Scale
+                          <span class="motion-numeric-scale">
+                            <input
+                              data-role="end-scale"
+                              type="text"
+                              inputmode="decimal"
+                              autocomplete="off"
+                            />
+                            <span>%</span>
+                          </span>
+                        </label>
+                      </fieldset>
+                    </div>
+                    <p data-role="numeric-message" class="motion-fix-message" role="status"></p>
+                    <div class="motion-fix" data-role="fix-wrap">
+                      <label>
+                        前FIX
+                        <span class="motion-fix-field">
+                          <input
+                            data-role="pre-fix"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                          />
+                          <span>f</span>
+                          <span data-role="pre-fix-hint" class="timeline-row-hint">= 0+00</span>
+                        </span>
+                      </label>
+                      <label>
+                        後FIX
+                        <span class="motion-fix-field">
+                          <input
+                            data-role="post-fix"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                          />
+                          <span>f</span>
+                          <span data-role="post-fix-hint" class="timeline-row-hint">= 0+00</span>
+                        </span>
+                      </label>
+                    </div>
+                    <p data-role="fix-message" class="motion-fix-message" role="status"></p>
+                    <p data-role="hint" class="motion-hint"></p>
+                    </div>
+                    </div>
+                    <div class="motion-detail">
+                    <button
+                      type="button"
+                      class="motion-preview-details-toggle"
+                      data-role="preview-details-toggle"
+                      aria-expanded="false"
+                      aria-controls="motion-preview-details"
+                    >
+                      ▶ Motion詳細プレビュー
+                    </button>
+                    <div
+                      id="motion-preview-details"
+                      class="motion-preview"
+                      data-role="preview-wrap"
+                      hidden
+                    >
+                      <canvas
+                        data-role="preview"
+                        class="motion-preview-canvas"
+                        width="320"
+                        height="180"
+                      ></canvas>
+                      <label class="motion-preview-scrub">
+                        プレビュー
+                        <input
+                          data-role="preview-frame"
+                          type="range"
+                          min="0"
+                          max="0"
+                          value="0"
+                          step="1"
+                        />
+                        <span data-role="preview-frame-label"></span>
+                      </label>
+                      <div class="motion-capture">
+                        <button type="button" data-role="capture-start">
+                          現在の画角を開始に設定
+                        </button>
+                        <button type="button" data-role="capture-end">
+                          現在の画角を終了に設定
+                        </button>
+                      </div>
+                    </div>
+                    </div>
+                  </div>
+                </section>
+            </div>
+          </section>
+<section
+            class="cut-panels-region"
+            data-workspace-region="cut-panels"
+            aria-label="確定Panel一覧"
+            aria-labelledby="cut-panels-heading"
+          >
+            <h2 class="workspace-section-heading" id="cut-panels-heading">確定Panel</h2>
+            <p id="cut-detail-empty" class="cut-detail-empty" hidden></p>
+            <section id="cut-detail" class="cut-detail" aria-label="選択Cut">
+              <div id="cut-detail-body" hidden>
+                <header class="cut-selected-head">
+                  <h2 id="cut-detail-title" class="workspace-section-heading">選択Cut</h2>
+                  <form id="cut-detail-form" class="cut-form cut-form-compact">
+                    <label>
+                      CUT番号
+                      <span class="field-with-clear">
+                        <input id="detail-cut-number-input" type="text" autocomplete="off" />
+                        <button
+                          id="detail-cut-number-clear"
+                          type="button"
+                          class="field-clear"
+                          aria-label="CUT番号をクリア"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </label>
+                    <label>
+                      尺
+                      <span class="duration-parts">
+                        <input
+                          id="detail-cut-duration-seconds"
+                          type="text"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          aria-label="秒"
+                        />
+                        <span class="duration-parts-sep" aria-hidden="true">+</span>
+                        <input
+                          id="detail-cut-duration-frames"
+                          type="text"
+                          inputmode="numeric"
+                          autocomplete="off"
+                          aria-label="コマ"
+                        />
+                        <input id="detail-cut-duration-input" type="hidden" />
+                        <button
+                          id="detail-cut-duration-clear"
+                          type="button"
+                          class="field-clear"
+                          aria-label="尺をクリア"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </label>
+                    <button id="cut-detail-save" type="submit">変更を保存</button>
+                  </form>
+                  <div class="cut-detail-actions">
+                    <button
+                      id="cut-add-selected"
+                      type="button"
+                      title="チェックしたフレーム・取得済みPanelをこのCutに追加します"
+                    >
+                      選択Panelを追加
+                    </button>
+                    <button
+                      id="time-pdf-jump"
+                      type="button"
+                      title="選択CutのTIME欄があるPDFページへ移動します（表示のみ）"
+                    >
+                      PDFの尺へ移動
+                    </button>
+                    <button
+                      id="time-pdf-jump-next"
+                      type="button"
+                      hidden
+                      title="次のTIME候補または参考候補へ（所属は確定しません）"
+                    >
+                      次の候補
+                    </button>
+                    <button id="cut-delete" type="button">Cutを削除</button>
+                  </div>
+                  <p id="time-pdf-jump-status" class="time-pdf-jump-status" role="status" hidden></p>
+                </header>
+                <p id="cut-panel-list-label" class="cut-detail-label">このCutのPanel</p>
+                <p id="cut-panels-empty" class="cut-detail-empty" hidden>このCutにPanelはありません</p>
+                <ul
+                  id="cut-members"
+                  class="cut-members"
+                  aria-labelledby="cut-panel-list-label"
+                ></ul>
+                <div class="cut-panel-list-head">
+                  <div class="cut-panel-list-actions">
+                    <button id="cut-upload-panel" type="button">画像Upload</button>
+                    <button id="cut-open-drawing" type="button">手描き</button>
+                    <button id="cut-edit-drawing" type="button" disabled>
+                      絵を編集
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </section>
+          </div>
+<section
+            class="timeline-region"
+            data-workspace-region="timeline"
+            aria-labelledby="timeline-heading"
+          >
+            <h2 class="workspace-section-heading" id="timeline-heading">Timeline</h2>
+          <section
+            id="cut-timeline-strip"
+            class="cut-timeline-strip"
+            aria-label="横Timeline"
+          >
+            <p data-role="empty" class="cut-timeline-empty" hidden></p>
+            <div data-role="body" hidden>
+              <div class="cut-timeline-head">
+                <p data-role="meta" class="cut-timeline-meta"></p>
+                <p data-role="status" class="cut-timeline-status"></p>
+                <div class="cut-timeline-tools">
+                  <button type="button" data-role="zoom-out" aria-label="縮小">−</button>
+                  <span data-role="zoom-label" class="cut-timeline-zoom-label">100%</span>
+                  <button type="button" data-role="zoom-in" aria-label="拡大">+</button>
+                  <button type="button" data-role="zoom-fit">Fit</button>
+                </div>
+              </div>
+              <div data-role="numeric" class="cut-timeline-numeric" hidden>
+                <label>
+                  Start
+                  <input
+                    data-role="numeric-start"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                  />
+                  f
+                </label>
+                <label>
+                  Duration
+                  <input
+                    data-role="numeric-duration"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                  />
+                  f
+                </label>
+                <button type="button" data-role="delete-placement" disabled>
+                  この配置を削除
+                </button>
+              </div>
+              <div class="cut-timeline-repeat">
+                <span class="cut-timeline-repeat-label">Repeat</span>
+                <div class="cut-timeline-repeat-row">
+                  <label>
+                    hold
+                    <input
+                      data-role="repeat-hold"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      value="4"
+                    />
+                    f
+                  </label>
+                  <span data-role="repeat-hold-hint" class="timeline-row-hint">= 0+04</span>
+                  <button type="button" data-role="repeat-apply">
+                    Repeatで置き換え
+                  </button>
+                </div>
+              </div>
+              <div class="cut-timeline-repeat">
+                <div class="cut-timeline-repeat-row">
+                  <button type="button" data-role="even-place">
+                    均等配置
+                  </button>
+                </div>
+              </div>
+              <div data-role="scroll" class="cut-timeline-scroll">
+                <div class="cut-timeline-ruler">
+                  <div data-role="ticks" class="cut-timeline-ticks"></div>
+                  <span data-role="start" class="cut-timeline-ruler-label"></span>
+                  <span data-role="end" class="cut-timeline-ruler-label"></span>
+                </div>
+                <div data-role="track" class="cut-timeline-track"></div>
+              </div>
+              <ul data-role="ranges" class="cut-timeline-ranges"></ul>
+            </div>
+            <p
+              id="cut-timeline-message"
+              data-role="message"
+              class="cut-timeline-message"
+              role="status"
+              hidden
+            ></p>
+          </section>
+          </section>
+        </div>
+
+<div class="workspace-rest">
+        <div class="stage-column">
+          <h2 class="workspace-section-heading" id="rush-preview-heading">Rush Preview</h2>
+          <section class="rush" id="rush-panel" aria-labelledby="rush-preview-heading">
+            <div class="rush-unit">
+              <div class="rush-main">
+                <div class="rush-preview">
+                  <div class="rush-frame">
+                    <p id="rush-placeholder" class="rush-placeholder">未準備</p>
+                    <canvas id="rush-canvas" class="rush-canvas"></canvas>
+                  </div>
+                  <div class="rush-info">
+                    <div class="rush-info-meta">
+                      <p id="rush-status" class="rush-status">未準備</p>
+                      <p id="rush-cut" class="rush-cut"></p>
+                      <p id="rush-panel-label" class="rush-cut"></p>
+                    </div>
+                    <div class="rush-info-meters">
+                      <p id="rush-local" class="rush-meter"></p>
+                      <p id="rush-global" class="rush-meter"></p>
+                    </div>
+                  </div>
+                </div>
+                <div class="rush-controls">
+                  <div class="rush-actions">
+                    <button id="rush-play" type="button" title="再生">Play</button>
+                    <button id="rush-pause" type="button" title="一時停止">Pause</button>
+                    <button id="rush-step-prev" type="button" title="前のCutの先頭へ">前Cut</button>
+                    <button id="rush-step-next" type="button" title="次のCutの先頭へ">次Cut</button>
+                    <button
+                      id="rush-loop"
+                      type="button"
+                      title="ループ"
+                      aria-pressed="false"
+                    >
+                      Loop
+                    </button>
+                    <button id="rush-reset" type="button" title="範囲の先頭へ戻る">先頭へ戻る</button>
+                  </div>
+                  <div class="rush-scope" role="group" aria-label="再生範囲">
+                    <span class="rush-scope-label">再生範囲</span>
+                    <button id="rush-scope-all" type="button" aria-pressed="true">全体</button>
+                    <button id="rush-scope-cut" type="button" aria-pressed="false">選択Cut</button>
+                    <button id="rush-scope-range" type="button" aria-pressed="false">範囲指定</button>
+                    <label class="rush-scope-range-fields">
+                      開始Cut
+                      <input
+                        id="rush-range-start"
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="開始Cut番号"
+                      />
+                    </label>
+                    <label class="rush-scope-range-fields">
+                      終了Cut
+                      <input
+                        id="rush-range-end"
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="終了Cut番号"
+                      />
+                    </label>
+                  </div>
+                  <p id="rush-message" class="rush-message" role="status"></p>
+                  <div class="rush-actions">
+                    <span class="mp4-export-label">再生範囲をMP4に書き出す</span>
+                    <div class="mp4-export-buttons">
+                      <button id="export-mp4" type="button">まとめて</button>
+                      <button id="export-mp4-cuts" type="button">各Cut</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <label class="rush-seek-wrap">
+                <span class="visually-hidden">Rush 再生位置</span>
+                <input
+                  id="rush-seek"
+                  type="range"
+                  min="0"
+                  max="0"
+                  value="0"
+                  step="1"
+                  aria-label="Rush 再生位置"
+                  disabled
+                />
+              </label>
+              <div class="rush-export-footer">
+                <p id="export-status" class="export-status" role="status"></p>
+                <button id="export-cancel" type="button" hidden>キャンセル</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="right-sidebar">
+          <section class="cut-sidebar" aria-label="Cut">
+                <section id="timesheet-editor" class="timesheet-editor" aria-label="タイムシート">
+                  <div class="timesheet-editor-head">
+                    <h2 class="workspace-section-heading">タイムシート</h2>
+                  </div>
+                  <label>
+                    話数
+                    <input id="timesheet-episode" type="text" autocomplete="off" />
+                  </label>
+                  <label>
+                    タイトル
+                    <input id="timesheet-title" type="text" autocomplete="off" />
+                  </label>
+                  <div class="timesheet-actions">
+                    <button id="timesheet-preview" type="button">
+                      タイムシートをプレビュー
+                    </button>
+                  </div>
+                  <p id="timesheet-message" class="timesheet-message" role="status"></p>
+                  <div id="timesheet-preview-wrap" class="timesheet-preview-wrap" hidden>
+                    <div class="timesheet-preview-nav">
+                      <button id="timesheet-prev-sheet" type="button">前のシート</button>
+                      <span id="timesheet-sheet-info"></span>
+                      <button id="timesheet-next-sheet" type="button">次のシート</button>
+                    </div>
+                    <canvas id="timesheet-preview-canvas" class="timesheet-preview-canvas"></canvas>
+                  </div>
+                </section>
+            <section id="xdts-timesheet" class="xdts-timesheet" aria-label="XDTSタイムシート">
+              <div class="timesheet-editor-head">
+                <h2 class="workspace-section-heading">XDTS タイムシート</h2>
+              </div>
+              <p class="xdts-help">
+                CLIP STUDIO などの XDTS をこの端末だけで開き、紙タイムシート PDF を出します。Cut / Timeline / Motion は変えません。
+              </p>
+              <input
+                id="xdts-file"
+                type="file"
+                accept=".xdts,application/json,text/plain"
+                hidden
+              />
+              <div class="timesheet-actions">
+                <button id="xdts-open" type="button">XDTSを開く</button>
+                <button id="xdts-export" type="button" disabled>PDFを書き出す</button>
+              </div>
+              <dl id="xdts-summary" class="xdts-summary" hidden></dl>
+              <ul id="xdts-warnings" class="xdts-warnings" hidden></ul>
+              <p id="xdts-message" class="timesheet-message" role="status"></p>
+              <div id="xdts-preview-wrap" class="timesheet-preview-wrap" hidden>
+                <div class="timesheet-preview-nav">
+                  <button id="xdts-prev-sheet" type="button">前のシート</button>
+                  <span id="xdts-sheet-info"></span>
+                  <button id="xdts-next-sheet" type="button">次のシート</button>
+                </div>
+                <canvas id="xdts-preview-canvas" class="timesheet-preview-canvas"></canvas>
+              </div>
+            </section>
+          </section>
+        </aside>
+        </div>
+      </div>
+    </main>
+    </div>
+
+    <div id="timesheet-sheet-overlay" class="timesheet-sheet-overlay" hidden>
+      <div
+        class="timesheet-sheet-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="timesheet-sheet-title"
+      >
+        <header class="timesheet-sheet-header">
+          <div class="timesheet-sheet-toolbar-chrome">
+            <h2 id="timesheet-sheet-title">タイムシート</h2>
+            <button id="timesheet-sheet-close" type="button">閉じる</button>
+          </div>
+          <div class="timesheet-sheet-toolbar-status">
+            <p id="timesheet-sheet-message" class="timesheet-sheet-message" role="status"></p>
+            <div id="timesheet-sheet-stale" class="timesheet-sheet-stale" hidden>
+              <p role="status">タイムシートの内容が変更されています。手書きを確認してください。</p>
+              <button id="timesheet-ink-confirm" type="button">確認済みにする</button>
+            </div>
+          </div>
+          <div class="timesheet-sheet-toolbar-work">
+            <div class="timesheet-sheet-toolbar-row timesheet-sheet-toolbar-row-meta">
+              <div
+                class="timesheet-sheet-toolbar-group"
+                data-timesheet-toolbar-group="target"
+                role="group"
+                aria-label="Cut / シート"
+              >
+                <span class="timesheet-sheet-toolbar-label">Cut / シート</span>
+                <div class="timesheet-cut-nav" role="group" aria-label="Timesheet Cut">
+                  <button id="timesheet-cut-prev" type="button" aria-label="前のCut">◀</button>
+                  <label class="timesheet-cut-select-wrap">
+                    <span class="visually-hidden">Timesheet Cut</span>
+                    <select id="timesheet-cut-select" aria-label="Timesheet Cut"></select>
+                  </label>
+                  <span id="timesheet-cut-status" class="timesheet-cut-status" aria-live="polite"></span>
+                  <button id="timesheet-cut-next" type="button" aria-label="次のCut">▶</button>
+                </div>
+                <div class="timesheet-sheet-nav">
+                  <button id="timesheet-sheet-prev" type="button">前のシート</button>
+                  <span id="timesheet-sheet-page"></span>
+                  <button id="timesheet-sheet-next" type="button">次のシート</button>
+                </div>
+              </div>
+              <div
+                class="timesheet-sheet-toolbar-group"
+                data-timesheet-toolbar-group="output"
+                role="group"
+                aria-label="書き出し"
+              >
+                <span class="timesheet-sheet-toolbar-label">書き出し</span>
+                <div class="timesheet-sheet-export" role="group" aria-label="タイムシートを書き出す">
+                  <label class="timesheet-export-format-wrap">
+                    形式
+                    <select id="timesheet-export-format" aria-label="形式">
+                      <option value="pdf" selected>PDF</option>
+                      <option value="png">PNG</option>
+                      <option value="jpeg">JPEG</option>
+                    </select>
+                  </label>
+                  <button id="timesheet-cut-export" type="button">このCutを書き出す</button>
+                  <button id="timesheet-all-export" type="button">全Cutを書き出す</button>
+                </div>
+              </div>
+              <div
+                class="timesheet-sheet-toolbar-group"
+                data-timesheet-toolbar-group="host"
+                role="group"
+                aria-label="ウィンドウ"
+              >
+                <span class="timesheet-sheet-toolbar-label">ウィンドウ</span>
+                <button id="timesheet-detach" type="button">別ウィンドウで開く</button>
+              </div>
+            </div>
+            <div class="timesheet-sheet-toolbar-row timesheet-sheet-toolbar-row-edit">
+              <div
+                class="timesheet-sheet-toolbar-group"
+                data-timesheet-toolbar-group="draw"
+                role="group"
+                aria-label="手書き"
+              >
+                <span class="timesheet-sheet-toolbar-label">手書き</span>
+                <div class="timesheet-sheet-ink" role="group" aria-label="手書き">
+                  <button id="timesheet-ink-pen" type="button" aria-pressed="true">ペン</button>
+                  <button id="timesheet-ink-eraser" type="button" aria-pressed="false">消しゴム</button>
+                  <div class="timesheet-ink-width" data-timesheet-ink-width role="group" aria-label="太さ">
+                    <span class="timesheet-ink-width-label">太さ</span>
+                    <button id="timesheet-ink-width-thin" type="button" aria-pressed="false">細</button>
+                    <button id="timesheet-ink-width-medium" type="button" aria-pressed="true">中</button>
+                    <button id="timesheet-ink-width-thick" type="button" aria-pressed="false">太</button>
+                  </div>
+                  <div class="timesheet-ink-width" data-timesheet-ink-eraser-size role="group" aria-label="消しゴムの大きさ" hidden>
+                    <span class="timesheet-ink-width-label">大きさ</span>
+                    <button id="timesheet-ink-eraser-small" type="button" aria-pressed="false">小</button>
+                    <button id="timesheet-ink-eraser-large" type="button" aria-pressed="true">大</button>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="timesheet-sheet-toolbar-group"
+                data-timesheet-toolbar-group="history"
+                role="group"
+                aria-label="履歴"
+              >
+                <span class="timesheet-sheet-toolbar-label">履歴</span>
+                <div class="timesheet-sheet-history">
+                  <button id="timesheet-ink-undo" type="button">Undo</button>
+                  <span class="timesheet-sheet-history-sep" aria-hidden="true"></span>
+                  <button id="timesheet-ink-clear" type="button">全消去</button>
+                </div>
+              </div>
+              <div
+                class="timesheet-sheet-toolbar-group"
+                data-timesheet-toolbar-group="view"
+                role="group"
+                aria-label="表示"
+              >
+                <span class="timesheet-sheet-toolbar-label">表示</span>
+                <div class="timesheet-sheet-view">
+                  <button id="timesheet-ink-fit" type="button">フィット</button>
+                  <span id="timesheet-ink-zoom" class="timesheet-sheet-zoom" aria-live="polite">100%</span>
+                  <button
+                    id="timesheet-cell-numbers"
+                    type="button"
+                    aria-pressed="true"
+                  >
+                    CELL番号
+                  </button>
+                </div>
+              </div>
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="paper"
+              role="group"
+              aria-label="用紙色"
+            >
+              <span class="timesheet-sheet-toolbar-label">用紙色</span>
+              <div class="timesheet-paper-color">
+                <input
+                  id="timesheet-paper-color"
+                  type="color"
+                  value="#f4e3b3"
+                  aria-label="用紙色ピッカー"
+                />
+                <label class="timesheet-paper-rgb">
+                  R
+                  <input id="timesheet-paper-r" type="number" min="0" max="255" step="1" inputmode="numeric" aria-label="用紙色 R" />
+                </label>
+                <label class="timesheet-paper-rgb">
+                  G
+                  <input id="timesheet-paper-g" type="number" min="0" max="255" step="1" inputmode="numeric" aria-label="用紙色 G" />
+                </label>
+                <label class="timesheet-paper-rgb">
+                  B
+                  <input id="timesheet-paper-b" type="number" min="0" max="255" step="1" inputmode="numeric" aria-label="用紙色 B" />
+                </label>
+                <button id="timesheet-paper-add" type="button">登録</button>
+                <button id="timesheet-paper-remove" type="button">削除</button>
+                <button id="timesheet-paper-reset" type="button">従来色</button>
+                <div
+                  id="timesheet-paper-palette"
+                  class="timesheet-paper-palette"
+                  role="list"
+                  aria-label="用紙色パレット"
+                ></div>
+              </div>
+            </div>
+
+            </div>
+          </div>
+        </header>
+        <div class="timesheet-sheet-scroll">
+          <div
+            class="timesheet-sheet-surface"
+            data-timesheet-sheet-surface
+          >
+            <canvas
+              id="timesheet-sheet-paper"
+              class="timesheet-sheet-paper"
+              width="1028"
+              height="1456"
+            ></canvas>
+            <canvas
+              id="timesheet-handwriting-canvas"
+              class="timesheet-sheet-handwriting"
+              tabindex="-1"
+            ></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="save-as-name" class="save-as-name" hidden>
+      <div
+        class="save-as-name-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="save-as-name-title"
+      >
+        <h2 id="save-as-name-title">プロジェクト名</h2>
+        <label class="save-as-name-field">
+          プロジェクト名
+          <input
+            id="save-as-name-input"
+            type="text"
+            data-role="save-as-name-input"
+            autocomplete="off"
+          />
+        </label>
+        <p data-role="save-as-name-error" class="save-as-name-error" hidden></p>
+        <div class="save-as-name-actions">
+          <button type="button" data-role="save-as-name-cancel">キャンセル</button>
+          <button type="button" data-role="save-as-name-accept">保存</button>
+        </div>
+      </div>
+    </div>
+    <div id="even-place-confirm" class="even-place-confirm" hidden>
+      <div
+        class="even-place-confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="even-place-confirm-message"
+      >
+        <p id="even-place-confirm-message">
+          現在のTimeline配置を、確定Panelの順番で均等配置し直します。
+        </p>
+        <div class="even-place-confirm-actions">
+          <button type="button" data-role="even-place-cancel">キャンセル</button>
+          <button type="button" data-role="even-place-accept">均等配置する</button>
+        </div>
+      </div>
+    </div>
+    <div id="projects-overlay" class="projects-overlay" hidden>
+      <div
+        class="projects-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="projects-title"
+      >
+        <header class="projects-dialog-header">
+          <h2 id="projects-title">Projects</h2>
+          <div class="projects-dialog-actions">
+            <button id="projects-import" type="button">Import Project</button>
+            <label id="projects-new" class="projects-new">
+              New Project
+              <input id="projects-new-pdf" type="file" accept="application/pdf" />
+            </label>
+            <button id="projects-close" type="button">閉じる</button>
+          </div>
+        </header>
+        <p id="projects-status" class="projects-status" role="status"></p>
+        <p id="projects-storage" class="projects-storage">この端末に保存されています</p>
+        <p id="projects-storage-warning" class="projects-storage-warning" hidden></p>
+        <ul id="projects-list" class="projects-list"></ul>
+      </div>
+    </div>
+    <input id="restore-reconnect-pdf" type="file" accept="application/pdf" hidden />
+    <input
+      id="projects-import-file"
+      type="file"
+      accept=".conterush,application/zip,application/octet-stream"
+      hidden
+    />
+
+    <script>
+      window.addEventListener("error", (event) => {
+        const status = document.getElementById("status");
+        if (!status || !event.message) {
+          return;
+        }
+        const file = String(event.filename || "");
+        if (file && !file.includes("/js/")) {
+          return;
+        }
+        status.textContent = `起動エラー: ${event.message}`;
+      });
+    </script>
+    <script>
+      globalThis.__CONTE_RUSH_WEB_DEMO = true;
+    </script>
+    <script type="module" src="./js/web-demo-boot.js?v=cr638=1"></script>
+  </body>
+</html>

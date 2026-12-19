@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Conte Rush — 絵コンテから、ラッシュ確認まで。</title>
+    <meta
+      name="description"
+      content="Conte Rush は、Apple Silicon の Mac で、絵コンテPDFからコマとCutの自動取得、ラッシュ確認、MP4書き出しまで行えます。ログインと利用契約は不要です。"
+    />
+    <link rel="stylesheet" href="css/site.css" />
+  </head>
+  <body>
+    <main>
+      <section class="hero" id="title">
+        <div class="wrap">
+          <h1>Conte Rush — 絵コンテから、ラッシュ確認まで。</h1>
+          <p class="hero-copy">
+            Apple Silicon の Mac 向けアプリです。手元の絵コンテPDFを開き、コマとCutの自動取得を起点に、タイミング、Motion、ラッシュ確認まで進められます。ログインは不要です。制作ファイルはクラウドへ送りません。
+          </p>
+        </div>
+      </section>
+
+      <section class="demo-embed" id="demo" aria-label="Webデモ">
+        <div class="wrap">
+          <iframe
+            class="demo-frame"
+            src="./demo/?v=638"
+            title="Conte Rush デモ"
+          ></iframe>
+          <p class="demo-download">
+            <a class="button" href="https://github.com/mook-hary/conte-rush-local/releases/download/v0.1.1/conte-rush-free_0.1.1_aarch64.dmg">ダウンロード(for Mac)</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="features">
+        <div class="wrap">
+          <h2>主な機能</h2>
+          <ul class="features">
+            <li>
+              <strong>コマとCutの自動取得</strong>
+              絵コンテPDFからコマとCutを自動で拾います。結果は画面で確認し、違うところは直せます。
+            </li>
+            <li>
+              <strong>絵コンテPDFの表示</strong>
+              ローカルのPDFを開き、ページを移動できます。手描きや画像の追加もできます。
+            </li>
+            <li>
+              <strong>フレーム単位のタイミング</strong>
+              各コマの開始位置をフレームで置き、尺を調整できます。
+            </li>
+            <li>
+              <strong>Motion</strong>
+              PAN、寄り、引きを開始画角と終了画角で指定し、ラッシュ再生で確認できます。
+            </li>
+            <li>
+              <strong>ラッシュ再生</strong>
+              配置したCutを24fpsでつなぎ、再生・コマ送りできます。
+            </li>
+            <li>
+              <strong>確認用MP4</strong>
+              1280×720、24fpsの映像を、まとめて、または各Cutごとに書き出せます。
+            </li>
+            <li>
+              <strong>タイムシート</strong>
+              完成したタイムラインから紙面レイアウトのタイムシートPDFを書き出せます。
+            </li>
+            <li>
+              <strong>Projectのバックアップ</strong>
+              制作データはこの Mac に保存します。.conterush ファイルで書き出し、あとから戻せます。
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="notes">
+        <div class="wrap">
+          <h2>動作環境・利用上の注意</h2>
+          <ul class="notes">
+            <li>macOS が動く Apple Silicon（Mシリーズ）Mac で使います。Intel Mac は非対応です。</li>
+            <li>絵コンテなどの制作データは、この Mac の中で処理します。Conte Rush のサーバーへ送りません。</li>
+            <li>Webデモでは、再読み込みで作業内容は消えます。MP4とタイムシートなどの成果物は書き出せます。Project の保存と .conterush の書き出しはできません。</li>
+            <li>初回起動時に、macOS のセキュリティ確認が表示される場合があります。導入手順はダウンロード案内を正とします。</li>
+            <li>作業の控えは、アプリから Project のバックアップ（.conterush）を書き出して保管してください。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="contact">
+        <div class="wrap">
+          <h2>運営・お問い合わせ</h2>
+          <p>
+            本サービス運営者への連絡先は
+            <a href="mailto:mook.hary@gmail.com">mook.hary@gmail.com</a>
+            です。
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>Conte Rush</p>
+        <nav class="nav" aria-label="案内">
+          <a href="#demo">デモ</a>
+          <a href="#features">機能</a>
+          <a href="#notes">動作環境</a>
+          <a href="#contact">問い合わせ</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

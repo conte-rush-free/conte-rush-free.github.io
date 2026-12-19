@@ -1,0 +1,21 @@
+Third-party OCR runtime used by Conte Rush (GitHub Pages static copy).
+
+1. PP-OCRv6_medium_rec (ONNX)
+   Publisher: PaddlePaddle
+   Source: https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx
+   Revision: 50c7eacafc52fa7bcf4194e8cd08e46f8558504b
+   License: Apache License 2.0
+   https://www.apache.org/licenses/LICENSE-2.0
+   https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE
+
+   The local dict.json is the character_dict from the official inference.yml,
+   serialized as JSON. Weights are not modified.
+
+   Full license text: legal/ocr-LICENSE-Apache-2.0.txt
+
+2. ONNX Runtime Web 1.30.0
+   Publisher: Microsoft
+   Source: https://www.npmjs.com/package/onnxruntime-web/v/1.30.0
+   License: MIT
+   https://github.com/microsoft/onnxruntime/blob/v1.30.0/LICENSE
+   Full license text: legal/ocr-LICENSE-MIT.txt

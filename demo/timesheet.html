@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>タイムシート</title>
+    <link rel="stylesheet" href="css/style.css?v=phase3-cut160-reprise-046b" />
+  </head>
+  <body class="timesheet-detached">
+    <div class="timesheet-detached-shell">
+      <header class="timesheet-sheet-header">
+        <div class="timesheet-sheet-toolbar-chrome">
+          <h1 id="timesheet-sheet-title">タイムシート</h1>
+          <p id="timesheet-detached-status" class="timesheet-detached-status" role="status">
+            本体に接続しています…
+          </p>
+        </div>
+        <div class="timesheet-sheet-toolbar-status">
+          <p id="timesheet-sheet-message" class="timesheet-sheet-message" role="status"></p>
+          <div id="timesheet-sheet-stale" class="timesheet-sheet-stale" hidden>
+            <p role="status">タイムシートの内容が変更されています。手書きを確認してください。</p>
+            <button id="timesheet-ink-confirm" type="button">確認済みにする</button>
+          </div>
+        </div>
+        <div class="timesheet-sheet-toolbar-work">
+          <div class="timesheet-sheet-toolbar-row timesheet-sheet-toolbar-row-meta">
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="target"
+              role="group"
+              aria-label="Cut / シート"
+            >
+              <span class="timesheet-sheet-toolbar-label">Cut / シート</span>
+              <div class="timesheet-cut-nav" role="group" aria-label="Timesheet Cut">
+                <button id="timesheet-cut-prev" type="button" aria-label="前のCut">◀</button>
+                <label class="timesheet-cut-select-wrap">
+                  <span class="visually-hidden">Timesheet Cut</span>
+                  <select id="timesheet-cut-select" aria-label="Timesheet Cut"></select>
+                </label>
+                <span id="timesheet-cut-status" class="timesheet-cut-status" aria-live="polite"></span>
+                <button id="timesheet-cut-next" type="button" aria-label="次のCut">▶</button>
+              </div>
+              <div class="timesheet-sheet-nav">
+                <button id="timesheet-sheet-prev" type="button">前のシート</button>
+                <span id="timesheet-sheet-page"></span>
+                <button id="timesheet-sheet-next" type="button">次のシート</button>
+              </div>
+            </div>
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="output"
+              role="group"
+              aria-label="書き出し"
+            >
+              <span class="timesheet-sheet-toolbar-label">書き出し</span>
+              <div class="timesheet-sheet-export" role="group" aria-label="タイムシートを書き出す">
+                <label class="timesheet-export-format-wrap">
+                  形式
+                  <select id="timesheet-export-format" aria-label="形式">
+                    <option value="pdf" selected>PDF</option>
+                    <option value="png">PNG</option>
+                    <option value="jpeg">JPEG</option>
+                  </select>
+                </label>
+                <button id="timesheet-cut-export" type="button">このCutを書き出す</button>
+                <button id="timesheet-all-export" type="button">全Cutを書き出す</button>
+              </div>
+            </div>
+          </div>
+          <div class="timesheet-sheet-toolbar-row timesheet-sheet-toolbar-row-edit">
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="draw"
+              role="group"
+              aria-label="手書き"
+            >
+              <span class="timesheet-sheet-toolbar-label">手書き</span>
+              <div class="timesheet-sheet-ink" role="group" aria-label="手書き">
+                <button id="timesheet-ink-pen" type="button" aria-pressed="true">ペン</button>
+                <button id="timesheet-ink-eraser" type="button" aria-pressed="false">消しゴム</button>
+                <div class="timesheet-ink-width" data-timesheet-ink-width role="group" aria-label="太さ">
+                  <span class="timesheet-ink-width-label">太さ</span>
+                  <button id="timesheet-ink-width-thin" type="button" aria-pressed="false">細</button>
+                  <button id="timesheet-ink-width-medium" type="button" aria-pressed="true">中</button>
+                  <button id="timesheet-ink-width-thick" type="button" aria-pressed="false">太</button>
+                </div>
+                <div class="timesheet-ink-width" data-timesheet-ink-eraser-size role="group" aria-label="消しゴムの大きさ" hidden>
+                  <span class="timesheet-ink-width-label">大きさ</span>
+                  <button id="timesheet-ink-eraser-small" type="button" aria-pressed="false">小</button>
+                  <button id="timesheet-ink-eraser-large" type="button" aria-pressed="true">大</button>
+                </div>
+              </div>
+            </div>
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="history"
+              role="group"
+              aria-label="履歴"
+            >
+              <span class="timesheet-sheet-toolbar-label">履歴</span>
+              <div class="timesheet-sheet-history">
+                <button id="timesheet-ink-undo" type="button">Undo</button>
+                <span class="timesheet-sheet-history-sep" aria-hidden="true"></span>
+                <button id="timesheet-ink-clear" type="button">全消去</button>
+              </div>
+            </div>
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="view"
+              role="group"
+              aria-label="表示"
+            >
+              <span class="timesheet-sheet-toolbar-label">表示</span>
+              <div class="timesheet-sheet-view">
+                <button id="timesheet-ink-fit" type="button">フィット</button>
+                <span id="timesheet-ink-zoom" class="timesheet-sheet-zoom" aria-live="polite">100%</span>
+                <button
+                  id="timesheet-cell-numbers"
+                  type="button"
+                  aria-pressed="true"
+                >
+                  CELL番号
+                </button>
+              </div>
+            </div>
+            <div
+              class="timesheet-sheet-toolbar-group"
+              data-timesheet-toolbar-group="paper"
+              role="group"
+              aria-label="用紙色"
+            >
+              <span class="timesheet-sheet-toolbar-label">用紙色</span>
+              <div class="timesheet-paper-color">
+                <input
+                  id="timesheet-paper-color"
+                  type="color"
+                  value="#f4e3b3"
+                  aria-label="用紙色ピッカー"
+                />
+                <label class="timesheet-paper-rgb">
+                  R
+                  <input id="timesheet-paper-r" type="number" min="0" max="255" step="1" inputmode="numeric" aria-label="用紙色 R" />
+                </label>
+                <label class="timesheet-paper-rgb">
+                  G
+                  <input id="timesheet-paper-g" type="number" min="0" max="255" step="1" inputmode="numeric" aria-label="用紙色 G" />
+                </label>
+                <label class="timesheet-paper-rgb">
+                  B
+                  <input id="timesheet-paper-b" type="number" min="0" max="255" step="1" inputmode="numeric" aria-label="用紙色 B" />
+                </label>
+                <button id="timesheet-paper-add" type="button">登録</button>
+                <button id="timesheet-paper-remove" type="button">削除</button>
+                <button id="timesheet-paper-reset" type="button">従来色</button>
+                <div
+                  id="timesheet-paper-palette"
+                  class="timesheet-paper-palette"
+                  role="list"
+                  aria-label="用紙色パレット"
+                ></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </header>
+      <div class="timesheet-sheet-scroll">
+        <div class="timesheet-sheet-surface" data-timesheet-sheet-surface>
+          <canvas
+            id="timesheet-sheet-paper"
+            class="timesheet-sheet-paper"
+            width="1028"
+            height="1456"
+          ></canvas>
+          <canvas
+            id="timesheet-handwriting-canvas"
+            class="timesheet-sheet-handwriting"
+          ></canvas>
+        </div>
+      </div>
+    </div>
+    <script type="module">
+      import { bootTimesheetChild } from "./js/timesheet-child.js?v=p-integrity-1";
+      bootTimesheetChild();
+    </script>
+  </body>
+</html>
