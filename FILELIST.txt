@@ -4,7 +4,7 @@
       714357  demo/vendor/pdf-lib-fontkit/fontkit.es.min.js
       627244  demo/vendor/mediabunny/mediabunny.min.mjs
       523417  demo/vendor/pdf-lib/pdf-lib.esm.min.js
-      450701  demo/js/app.js
+      456103  demo/js/app.js
       367950  demo/dev-ocr/ort/ort.min.mjs
       352645  demo/vendor/pdfjs-dist/pdf.min.mjs
       226347  demo/vendor/pako/pako.esm.mjs
@@ -12,27 +12,29 @@
       131073  demo/dev-ocr/dict.json
        90922  demo/vendor/fflate/browser.js
        83171  demo/js/project-persistence.js
-       78359  demo/css/style.css
-       68007  demo/index.html
+       82639  demo/css/style.css
+       67680  demo/index.html
+       54788  demo/js/drawing-editor.js
        46851  demo/dev-ocr/ort/ort-wasm-simd-threaded.jsep.mjs
-       43545  demo/js/drawing-editor.js
-       39097  demo/js/timesheet-handwriting.js
        36716  demo/js/auto-acquire-panels.js
        32247  demo/js/cut-range-registration.js
+       31272  demo/js/timesheet-handwriting.js
+       30396  demo/js/auto-acquire/cut-provisional-dev-registration.js
        29359  demo/js/auto-acquire/detect-page-grid.js
-       28883  demo/js/auto-acquire/cut-provisional-dev-registration.js
        28599  demo/js/auto-acquire/cut-provisional-dev-integration.js
        26640  demo/js/timeline-editor.js
        25783  demo/js/motion-editor.js
        24507  demo/js/conterush-archive.js
-       23219  demo/js/panel-overlay.js
+       24357  demo/js/panel-overlay.js
        22726  demo/js/time-review-project.js
-       21290  demo/js/timesheet-child.js
+       21664  demo/js/timesheet-child.js
        21028  demo/js/cut-visual-evidence.js
        19461  demo/js/cut-boundary.js
        19375  demo/js/cut-start-composite.js
-       19003  demo/js/timesheet-export.js
+       19108  demo/js/timesheet-export.js
+       18255  demo/js/auto-acquire/shared-format-ocr-150-413.js
        18049  demo/js/time-pdf-jump.js
+       17946  demo/js/timesheet-editor.js
        17937  demo/js/auto-acquire/picture-row-fallback.js
        17828  demo/js/auto-acquire/detect-picture-frames.js
        17341  demo/js/auto-acquire/shared-format-time-candidates.js
@@ -40,23 +42,21 @@
        16810  demo/js/mp4-exporter.js
        16726  demo/vendor/mediabunny/LICENSE
        16569  demo/js/cut-number-region.js
-       16349  demo/js/timesheet-editor.js
        16000  demo/js/handwriting-core.js
        15752  demo/js/tauri-time-probe-150-386.js
-       15225  demo/js/timesheet-bridge.js
+       15390  demo/js/timesheet-bridge.js
+       15121  demo/js/auto-acquire/shared-format-preanalyze-150-412.js
        14977  demo/js/tauri-time-candidate-probe.js
+       14941  demo/js/auto-acquire/shared-format-range-handoff.js
        14828  demo/js/cut-groups.js
-       14744  demo/js/auto-acquire/shared-format-range-handoff.js
        14595  demo/js/rush-player.js
        14460  demo/js/auto-acquire-runtime.js
        14274  demo/js/auto-acquire/cut-number-reading-improve-shadow.js
-       14040  demo/js/auto-acquire/shared-format-ocr-150-413.js
-       13970  demo/js/timesheet-renderer.js
+       13972  demo/js/timesheet-renderer.js
        13964  demo/js/auto-acquire/strong-run-cut-complement.js
        13398  demo/js/auto-acquire/inapplicable-research-reuse-150-594.js
        13226  demo/js/auto-acquire/shared-picture-rows.js
        12977  demo/js/auto-acquire/inspect-body-structure.js
-       12964  demo/js/auto-acquire/shared-format-preanalyze-150-412.js
        12921  demo/js/cut-number-ocr.js
        12749  demo/js/timeline-timing.js
        12453  demo/js/auto-acquire/inspect-strong-run-candidate.js
@@ -67,6 +67,7 @@
        11443  demo/js/auto-acquire/strong-run-same-cut.js
        11432  demo/js/auto-acquire/cut-number-reading-shadow.js
        11404  demo/js/auto-acquire/aggregate-range.js
+       11358  demo/legal/ocr-LICENSE-Apache-2.0.txt
        11286  demo/js/sidecar-start-review.js
        11221  demo/js/auto-acquire/cut-start-independent-coverage.js
        11018  demo/js/panel-link-edit.js
@@ -74,9 +75,12 @@
        10917  demo/js/auto-acquire/cut-strike-place.js
        10676  demo/js/auto-acquire/shared-format-assemble-150-412.js
        10667  demo/js/xdts-timesheet.js
+       10525  demo/js/auto-acquire/time-strike-458-150-714.js
        10415  demo/js/auto-acquire/cut-number-dev-ui-shadow.js
        10252  demo/js/motion-store.js
        10174  demo/vendor/pdfjs-dist/LICENSE
+       10174  demo/vendor/tauri-api/LICENSE-APACHE-2.0
+       10166  demo/js/auto-acquire/acquire-progress-150-423.js
        10126  demo/js/research-preview.js
        10093  demo/js/auto-acquire/shared-format-simple-acquire-150-407.js
        10028  demo/js/auto-acquire/shared-format.js
@@ -90,16 +94,15 @@
         9272  demo/js/cut-panel-order.js
         9240  demo/js/auto-acquire/cut-column-candidate.js
         9128  demo/js/auto-acquire/shared-grid-drafts.js
-        9018  demo/timesheet.html
-        8947  demo/js/auto-acquire/acquire-progress-150-423.js
+        8896  demo/js/timesheet-paper-settings.js
         8892  demo/js/cut-end-research.js
-        8888  demo/js/timesheet-paper-settings.js
         8763  demo/js/timesheet-layout.js
         8439  demo/js/cut-span-strike.js
+        8428  demo/timesheet.html
         8361  demo/js/time-review-crop.js
         8284  demo/js/auto-acquire/cut-acquire-confidence-143.js
         8193  demo/js/auto-acquire/panel-format-union.js
-        7875  demo/js/timesheet-annotations.js
+        7978  demo/js/timesheet-annotations.js
         7844  demo/js/timesheet-detached-tauri-host.js
         7827  demo/js/cut-panel-drag.js
         7704  demo/js/page-view-zoom.js
@@ -108,10 +111,12 @@
         7647  demo/js/local-activation-page.js
         7623  demo/js/auto-acquire/cut-faint-cell-143.js
         7601  demo/js/drawing-viewport.js
+        7589  demo/legal/terms.html
         7358  demo/js/auto-acquire/shared-format-range-rules-150-414.js
+        7317  demo/js/timesheet-vector.js
         7291  demo/js/registration-analysis-cache.js
-        7259  demo/js/timesheet-vector.js
         7184  demo/js/playback-registration.js
+        7179  demo/js/free-mac-app-menu.js
         7167  demo/js/export-job.js
         7157  demo/js/timesheet-model.js
         7094  demo/js/conterush-export-save.js
@@ -144,12 +149,14 @@
         5281  demo/js/export-image-cache.js
         5267  demo/js/auto-acquire/strong-run-row-ownership.js
         5216  demo/js/time-duration-ocr-pilot.js
-        5127  index.html
         5088  demo/js/auto-acquire/strong-run-mark-dedup.js
         5054  demo/js/timesheet-pdf-lite.js
+        4997  demo/legal/privacy.html
         4958  demo/js/timesheet-export-save.js
         4957  demo/js/cut-store.js
         4928  demo/js/pdf-page-surface.js
+        4861  demo/legal/tokusho.html
+        4838  demo/vendor/timesheet-font/OFL.txt
         4791  demo/js/auto-acquire/cut-start-plan-c-safety-shadow.js
         4783  demo/js/cut-sequence-renumber.js
         4771  demo/js/auto-acquire/cut-bank-panel-integrity-shadow.js
@@ -179,7 +186,7 @@
         4062  demo/js/timesheet-detached-prepare.js
         4004  demo/js/cut-time-candidate.js
         4003  demo/js/cut-time-position.js
-        3865  demo/js/timesheet-sheet-modal.js
+        3968  demo/js/timesheet-sheet-modal.js
         3862  demo/js/timesheet-detached-protocol.js
         3820  demo/js/local-license-ui.js
         3708  demo/js/auto-acquire/shared-format-slot-supply.js
@@ -193,6 +200,7 @@
         3544  demo/js/auto-acquire/t5-detect-locals-reuse.js
         3466  demo/js/cut-layout-probe.js
         3454  demo/js/cut-panel-onion.js
+        3408  demo/legal/cancel.html
         3386  demo/js/timesheet-cut-workspace.js
         3372  demo/js/auto-acquire/cut-shared-table-frame.js
         3369  demo/js/panel-image-provider.js
@@ -205,7 +213,6 @@
         3183  demo/js/auto-acquire/uncovered-format-mark.js
         3113  demo/experiments/cut-range-panel-assignment-150-189/range-panel-assign.js
         3069  demo/js/auto-acquire/pdf-raster-perf-249.js
-        3061  css/site.css
         2923  demo/js/cut-end-evidence.js
         2898  demo/js/provisional-frames.js
         2884  demo/js/local-pairing-ui.js
@@ -214,13 +221,16 @@
         2620  demo/js/app-close-barrier.js
         2619  demo/js/auto-acquire/cut-pic-intrusion-hold.js
         2516  demo/js/mp4-cut-zip.js
+        2433  demo/js/web-demo-boot.js
         2393  demo/js/dev-revision.js
         2339  demo/js/propose-next-cut.js
         2308  demo/js/timesheet-detached-tauri.js
         2297  demo/js/auto-acquire-state.js
+        2287  demo/legal/index.html
         2275  demo/js/timesheet-detached-local.js
-        2236  demo/js/web-demo-boot.js
+        2235  demo/css/legal.css
         2187  demo/js/diag-log.js
+        2180  demo/vendor/pako/ZLIB.txt
         2166  demo/js/pdf-source-identity.js
         2153  demo/js/cut-number-ocr-worker.js
         2140  demo/js/cut-media-commit.js
@@ -234,8 +244,9 @@
         1983  demo/js/access.js
         1971  demo/js/auto-acquire/complement-time-presence-150-465.js
         1947  demo/js/auto-acquire/run-recomposed-shared-format-acquire-150-468.js
+        1924  demo/js/drawing-ops.js
         1805  demo/js/frame-pose.js
-        1749  demo/js/free-mac-product.js
+        1794  demo/js/free-mac-product.js
         1702  demo/js/auth-redirect.js
         1685  demo/js/timesheet-detached-pending.js
         1659  demo/experiments/shared-format-rows-150-345/inherit.mjs
@@ -259,16 +270,23 @@
         1144  demo/js/persist-fault.js
         1127  demo/vendor/pdf-lib-fontkit/LICENSE
         1104  demo/vendor/pako/LICENSE
+        1090  demo/vendor/tauri-api/LICENSE-MIT
+        1073  demo/legal/ocr-LICENSE-MIT.txt
         1070  demo/vendor/pdf-lib/LICENSE.md
         1069  demo/vendor/fflate/LICENSE
-        1064  THIRD_PARTY.md
          926  demo/js/visible-edit-commit.js
          911  demo/js/pdf-panel-canonical-png.js
+         888  demo/vendor/tauri-plugin-process/LICENSE.spdx
+         888  demo/vendor/tauri-plugin-updater/LICENSE.spdx
+         827  demo/legal/ocr-third-party.txt
+         806  demo/vendor/tauri-api/external/tslib/LICENSE
          733  demo/js/cut-panel-list.js
          697  demo/js/cut-renumber.js
          611  demo/vendor/timesheet-font/README.md
          598  demo/js/pdf-session.js
          486  demo/js/backup-reminder.js
+         459  demo/legal/third-party/pdfjs-NOTICE.md
+         408  demo/legal/third-party/mediabunny-SOURCE.txt
          291  demo/vendor/pako/README.md
          284  demo/js/visible-production-state.js
          281  demo/vendor/pdf-lib-fontkit/README.md
@@ -280,6 +298,3 @@
          157  demo/vendor/mediabunny/README.md
          139  demo/vendor/pdf-lib/README.md
           75  demo/vendor/fflate/README.md
-           0  .nojekyll
-
-files=283 bytes=112114445

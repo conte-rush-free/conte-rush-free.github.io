@@ -6,6 +6,7 @@
  * Old frame membership is not read.
  */
 import { applySharedFormatRows, sharedFormatRows } from "../../experiments/shared-format-rows-150-338/template.mjs";
+import { labelColumnsByOrder } from "../../experiments/shared-format-isolate-150-694/isolate.mjs";
 import { combineFallbackStarts, sharedCutColumnFallback } from "../../experiments/shared-format-cut-fallback-150-348/fallback.mjs";
 import { assignFormatSlot } from "../../experiments/cut-start-accuracy-150-352/match.mjs";
 import { combineSupplies, sameDetection } from "../../experiments/cut-start-supply-150-355/combine.mjs";
@@ -36,8 +37,9 @@ export function sharedFormatPanelDrafts(pages = [], tableAnalyses = [], template
   for (const page of pages) {
     const grid = tableAnalyses.find((item) => item.pageNumber === page.pageNumber);
     const placed = applySharedFormatRows(grid, template, null);
+    const named = labelColumnsByOrder(placed.columns ?? template.columns ?? []);
     const picturePlaced = applySharedFormatRows(grid, template, localPicture(page));
-    const picture = picturePlaced.picture ?? localPicture(page) ?? placed.picture;
+    const picture = named.picture ?? picturePlaced.picture ?? localPicture(page) ?? placed.picture;
     const rows = [];
     (placed.bodyRows ?? []).forEach((row, index) => {
       const height = row.bottom - row.top;

@@ -4120,7 +4120,7 @@ async function handleAutoAcquirePanels() {
           withPage: readAcquirePage,
         });
         if (isSimpleSharedFormatAcquireEnabled()) {
-            const { runRecomposedSharedFormatAcquire } = await import("./auto-acquire/shared-format-recompose-150-408.js?v=cr408=1&cr411=1&cr412=1&cr413=1&cr414=1&cr416=1&cr419=1&cr422=1&cr423=1");
+            const { runRecomposedSharedFormatAcquire } = await import("./auto-acquire/shared-format-recompose-150-408.js?v=cr408=1&cr411=1&cr412=1&cr413=1&cr414=1&cr416=1&cr419=1&cr422=1&cr423=1&cr714=1&cr719=1");
           const simple = await runRecomposedSharedFormatAcquire({
             pages: resolvedPages,
             tableAnalyses,
@@ -4164,7 +4164,7 @@ async function handleAutoAcquirePanels() {
             drafts = simple.drafts;
             sharedFormatRangeApplied = false;
             localCutNumberReads = simple.report.numberReads ?? [];
-            const { durationFramesByStartFromTargets } = await import("./auto-acquire/shared-format-ocr-150-413.js?v=cr413=1&cr419=1&cr422=1");
+            const { durationFramesByStartFromTargets } = await import("./auto-acquire/shared-format-ocr-150-413.js?v=cr413=1&cr419=1&cr422=1&cr714=1&cr719=1");
             sharedFormatDurationByStart = durationFramesByStartFromTargets(simple.report.durationTargets);
             if (acquireIsCurrent()) {
               paintAcquireProgress(acquireClock.markRegister(), { force: true });

@@ -1,11 +1,10 @@
 /**
- * 150.412 pre-analysis. Shared-format positions first.
+ * 150.412 pre-analysis. 150.706 confirmed shared format (150.705 connect).
  * Page rasters are read once. Cut ranges are not built here.
  */
-import { applySharedFormatRows, sharedFormatRows } from "../../experiments/shared-format-rows-150-338/template.mjs";
+import { applySharedFormatRows } from "../../experiments/shared-format-rows-150-338/template.mjs";
 import { sharedCutColumnFallback } from "../../experiments/shared-format-cut-fallback-150-348/fallback.mjs";
 import { inspectSharedFormatPage } from "./shared-format-slot-supply.js";
-import { sharedFormatPanelDrafts } from "./shared-format-range-handoff.js";
 import { isPicRightIntrusion } from "./cut-pic-intrusion-hold.js";
 import {
   classifySharedPicIntrusion,
@@ -22,6 +21,7 @@ import {
   skippedCutNumberRead,
 } from "./shared-format-ocr-150-413.js";
 import { resolveAdoptedStarts } from "./shared-format-assemble-150-412.js";
+import { connectSharedFormat705, labelColumnsByOrder } from "../../experiments/shared-format-isolate-connect-150-705/isolate.mjs";
 
 function traceOf(start, extra = {}) {
   return {
@@ -40,6 +40,38 @@ function dropTimeCaptures(slot) {
   return rest;
 }
 
+function panelDraftsByOrder(pages, tableAnalyses, template) {
+  const panels = [];
+  const rowsByPage = new Map();
+  for (const page of pages) {
+    const grid = tableAnalyses.find((item) => item.pageNumber === page.pageNumber);
+    const placed = applySharedFormatRows(grid, template, null);
+    const named = labelColumnsByOrder(placed.columns ?? []);
+    const picture = named.picture;
+    const rows = [];
+    (placed.bodyRows ?? []).forEach((row, index) => {
+      const height = row.bottom - row.top;
+      const slot = index + 1;
+      if (height > 0) rows.push({ slot, top: row.top, bottom: row.bottom });
+      if (!(height > 0) || !(picture?.right > picture?.left)) return;
+      panels.push({
+        id: `fmt-${page.pageNumber}-r${slot}`,
+        pageNumber: page.pageNumber,
+        userPosition: `p${page.pageNumber}:r${slot}`,
+        slot,
+        x: picture.left,
+        y: row.top,
+        width: picture.right - picture.left,
+        height,
+        bottom: row.bottom,
+        source: "shared-grid-baseline",
+      });
+    });
+    rowsByPage.set(page.pageNumber, rows);
+  }
+  return { panels, rowsByPage };
+}
+
 export async function preanalyzeSharedFormat({
   pages = [],
   tableAnalyses = [],
@@ -51,13 +83,31 @@ export async function preanalyzeSharedFormat({
   invokeTimeOcr = null,
   onOcrProgress = null,
   onPageProgress = null,
+  imageByPage = null,
 } = {}) {
-  const template = sharedFormatRows(tableAnalyses);
-  if (!template?.applicable) {
+  let rasters = imageByPage instanceof Map ? imageByPage : new Map();
+  if (rasters.size === 0 && typeof withPage === "function") {
+    for (const page of pages) {
+      await withPage(page.pageNumber, ({ imageData }) => {
+        if (imageData) rasters.set(page.pageNumber, imageData);
+      });
+    }
+  }
+  const connected = connectSharedFormat705(tableAnalyses, rasters);
+  const template = connected.template;
+  const grids = connected.aGrids ?? tableAnalyses;
+  if (!connected.applicable || !template?.applicable) {
     return {
       applied: false,
-      reason: template?.reason ?? "shared-format-inapplicable",
-      report: { enabled: false, reason: template?.reason ?? "shared-format-inapplicable", productRegister: 0, persist: false },
+      reason: connected.reason ?? template?.reason ?? "shared-format-inapplicable",
+      path: "t5-inapplicable",
+      connected,
+      report: {
+        enabled: false,
+        reason: connected.reason ?? template?.reason ?? "shared-format-inapplicable",
+        productRegister: 0,
+        persist: false,
+      },
       drafts: [],
     };
   }
@@ -69,7 +119,7 @@ export async function preanalyzeSharedFormat({
       drafts: [],
     };
   }
-  const { panels, rowsByPage } = sharedFormatPanelDrafts(pages, tableAnalyses, template);
+  const { panels, rowsByPage } = panelDraftsByOrder(pages, grids, template);
   const observations = [];
   const fallbackStarts = [];
   const inspectStarts = [];
@@ -80,13 +130,14 @@ export async function preanalyzeSharedFormat({
   const timeSlots = [];
   const numberReads = [];
   const numberCaptures = [];
-  const copyOcrImages = typeof invokeTimeOcr === "function";
+  const copyOcrImages = typeof invokeTimeOcr === "function" || typeof recognizeCutNumber === "function";
   let prePagesDone = 0;
   for (const page of pages) {
-    const grid = tableAnalyses.find((item) => item.pageNumber === page.pageNumber);
+    const grid = grids.find((item) => item.pageNumber === page.pageNumber);
     const placed = applySharedFormatRows(grid, template, null);
-    const namedCut = placed.columns?.[0];
-    const picture = placed.picture;
+    const named = labelColumnsByOrder(placed.columns ?? []);
+    const namedCut = named.cut;
+    const picture = named.picture;
     await withPage(page.pageNumber, ({ imageData, detailed }) => {
       for (const [index, row] of (placed.bodyRows ?? []).entries()) {
         const slot = index + 1;
@@ -317,13 +368,21 @@ export async function preanalyzeSharedFormat({
       cutOneSearch.ocrReads.get(pending.userPosition) ?? null,
     );
   });
+  let browserRecognize = null;
+  if (typeof invokeTimeOcr !== "function" && typeof recognizeCutNumber === "function") {
+    browserRecognize = await recognizeCutNumber();
+  }
   for (const slot of timeSlots) {
-    slot.durationRead = await recognizePlanCDurationSlot(slot, invokeTimeOcr);
+    slot.durationRead = await recognizePlanCDurationSlot(slot, invokeTimeOcr, {
+      recognize: browserRecognize,
+    });
     slot.captures = null;
   }
   return {
     applied: true,
     reason: null,
+    path: "simple-shared-705",
+    connected,
     template,
     sharedFormat,
     panels,
@@ -339,7 +398,7 @@ export async function preanalyzeSharedFormat({
     numberReads: resolvedNumbers,
     ocr: {
       cutNumber: typeof recognizeCutNumber === "function",
-      duration: typeof invokeTimeOcr === "function",
+      duration: typeof invokeTimeOcr === "function" || typeof recognizeCutNumber === "function",
       numberCaptures: cutOneSearch.ran,
       capturedCandidates: numberCaptures.length,
       skippedUnique: resolvedNumbers.filter((row) => row.ocrSkipped === true).length,

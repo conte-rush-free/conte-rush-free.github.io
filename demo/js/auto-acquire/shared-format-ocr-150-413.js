@@ -1,6 +1,7 @@
 /**
  * 150.413: existing Cut-number and TIME OCR onto shared-format slots.
- * Does not change OCR models, thresholds, or start detection.
+ * 150.714 isolate: browser bands+452+458C on TIME cell when Vision invoke is absent.
+ * Does not set Vision dualOk. Does not change OCR models or thresholds.
  */
 import { extractCutNumberRegion } from "../cut-number-region.js";
 import { createCutNumberOcrSession } from "../cut-number-ocr.js";
@@ -13,6 +14,11 @@ import {
   contentWritingBands,
   interpretVisionTimePair,
 } from "./shared-format-time-candidates.js";
+import { adoptVisionLines } from "../time-452-adopt.js";
+import { interpretTimeOcrText } from "../time-duration-ocr-pilot.js";
+import { classifyStrikeGlyphGap, pageFormatLines } from "./time-strike-458-150-714.js?v=cr719=1";
+
+export const BROWSER_DURATION_ORIGIN = "browser-bands-452";
 
 function cropRegionPixels(imageData, region) {
   const width = region.x1 - region.x0 + 1;
@@ -203,13 +209,16 @@ export function planCTimeSlot({
       dualOk: false,
       note: "位置のみ。OCR前。",
     },
-    captures: copyOcrImages && cell && cropE && cropG
+    captures: copyOcrImages && cell
       ? {
-        full: {
-          cell: rgbaPayload(imageData, cropE),
-          ruleBand: rgbaPayload(imageData, cropG),
-        },
-        baseline: baselineSource
+        timeCell: rgbaPayload(imageData, cell),
+        full: cropE && cropG
+          ? {
+            cell: rgbaPayload(imageData, cropE),
+            ruleBand: rgbaPayload(imageData, cropG),
+          }
+          : null,
+        baseline: baselineSource && cropE && cropG
           ? {
             cell: rgbaPayload(imageData, timeOcrCropE(baselineSource, imageData.width, imageData.height)),
             ruleBand: rgbaPayload(imageData, timeOcrCropG(baselineSource, imageData.width, imageData.height)),
@@ -220,63 +229,160 @@ export function planCTimeSlot({
   };
 }
 
-function unreadDuration(reason) {
+function unreadDuration(reason, extra = {}) {
   return {
     origin: "unread",
     frames: null,
-    text: null,
+    text: extra.text ?? null,
     dualOk: false,
+    strikeC: extra.strikeC === true,
+    adoptStatus: extra.adoptStatus ?? null,
     note: reason,
   };
 }
 
-export async function recognizePlanCDurationSlot(slot, invoke) {
-  if (typeof invoke !== "function") {
-    return unreadDuration("既存尺OCR（recognize_time_images）がこの環境にない");
-  }
-  if (!slot?.captures?.full?.cell || !slot.captures.full.ruleBand) {
-    return unreadDuration("no-time-crop");
-  }
-  const detail = { bandCount: slot.bandCount ?? 0, full: null, baseline: null };
-  const run = async (role, payload) => {
-    let recognized;
-    try {
-      recognized = await invoke("recognize_time_images", {
-        payload: {
-          pageNumber: slot.pageNumber,
-          rowNumber: slot.slot,
-          cell: payload.cell,
-          ruleBand: payload.ruleBand,
-        },
-      });
-    } catch {
-      recognized = { availability: "error" };
+function decodeRgbaPayload(payload) {
+  if (!payload?.rgbaBase64 || !payload.width || !payload.height) return null;
+  const raw = typeof Buffer !== "undefined" && typeof Buffer.from === "function"
+    ? Uint8ClampedArray.from(Buffer.from(payload.rgbaBase64, "base64"))
+    : Uint8ClampedArray.from([...atob(payload.rgbaBase64)].map((ch) => ch.charCodeAt(0)));
+  if (raw.length < payload.width * payload.height * 4) return null;
+  return { width: payload.width, height: payload.height, data: raw };
+}
+
+function cropRgba(image, rect) {
+  const w = rect.x1 - rect.x0 + 1;
+  const h = rect.y1 - rect.y0 + 1;
+  if (w < 2 || h < 2) return null;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const src = ((rect.y0 + y) * image.width + (rect.x0 + x)) * 4;
+      const dst = (y * w + x) * 4;
+      rgba[dst] = image.data[src];
+      rgba[dst + 1] = image.data[src + 1];
+      rgba[dst + 2] = image.data[src + 2];
+      rgba[dst + 3] = 255;
     }
-    detail[role] = interpretVisionTimePair(recognized);
+  }
+  return { rgba, width: w, height: h };
+}
+
+/**
+ * 150.714 isolate: bands + 452 + 458C on the TIME cell.
+ * dualOk stays false. Unique valid form without strikeC is an OCR candidate.
+ */
+export async function recognizeBrowserBandsDurationSlot(slot, recognize) {
+  if (typeof recognize !== "function") {
+    return unreadDuration("ブラウザ尺OCR認識器がない");
+  }
+  const image = decodeRgbaPayload(slot?.captures?.timeCell);
+  if (!image) return unreadDuration("no-time-cell");
+  const cell = {
+    x0: 0,
+    y0: 0,
+    x1: image.width - 1,
+    y1: image.height - 1,
+    width: image.width,
+    height: image.height,
   };
-  await run("full", slot.captures.full);
-  if (slot.captures.baseline) await run("baseline", slot.captures.baseline);
-  const chosen = chooseDurationRead(detail);
-  if (!chosen?.dualOk) {
-    return {
-      origin: "unread",
-      frames: null,
-      text: chosen?.e ?? null,
-      dualOk: false,
-      readKind: chosen?.readKind ?? null,
-      bandCount: detail.bandCount,
-      note: "判定不能または不一致。最終Cut尺にしない。",
-    };
+  const format = pageFormatLines(image, [{ timeCell: cell }]);
+  const strike = classifyStrikeGlyphGap(image, cell, cell, format);
+  const bands = contentWritingBands(image, cell);
+  const raws = [];
+  for (const band of bands) {
+    const pix = cropRgba(image, {
+      x0: cell.x0,
+      y0: band.y0,
+      x1: cell.x1,
+      y1: band.y1,
+    });
+    if (!pix) continue;
+    const rec = await recognize(pix);
+    raws.push(String(rec?.text ?? ""));
+  }
+  const adopted = adoptVisionLines(raws);
+  const parsed = adopted.adopted ? interpretTimeOcrText(adopted.adopted) : { ok: false };
+  if (strike.strikeOnGlyph) {
+    return unreadDuration("取消疑い。最終Cut尺にしない。候補として保持。", {
+      text: adopted.adopted,
+      strikeC: true,
+      adoptStatus: adopted.adoptStatus,
+    });
+  }
+  if (adopted.adoptStatus === "multiple") {
+    return unreadDuration("複数候補。最終Cut尺にしない。", {
+      text: null,
+      adoptStatus: "multiple",
+    });
+  }
+  if (adopted.adoptStatus !== "unique" || !parsed.ok || !Number.isInteger(parsed.durationFrames) || parsed.durationFrames < 1) {
+    return unreadDuration("判定不能。既存の仮尺へ。", {
+      text: adopted.adopted,
+      adoptStatus: adopted.adoptStatus,
+    });
   }
   return {
-    origin: "ocr",
-    frames: chosen.frames,
-    text: chosen.e ?? null,
-    dualOk: true,
-    readKind: chosen.readKind,
-    bandCount: detail.bandCount,
-    note: "事前解析の候補読み。Cut尺確定ではない。",
+    origin: BROWSER_DURATION_ORIGIN,
+    frames: parsed.durationFrames,
+    text: parsed.normalized,
+    dualOk: false,
+    strikeC: false,
+    adoptStatus: "unique",
+    note: "150.714 隔離: bands+452。取消疑いなしの一意尺候補。Vision dualOkではない。",
   };
+}
+
+export async function recognizePlanCDurationSlot(slot, invoke, options = {}) {
+  if (typeof invoke === "function") {
+    if (!slot?.captures?.full?.cell || !slot.captures.full.ruleBand) {
+      return unreadDuration("no-time-crop");
+    }
+    const detail = { bandCount: slot.bandCount ?? 0, full: null, baseline: null };
+    const run = async (role, payload) => {
+      let recognized;
+      try {
+        recognized = await invoke("recognize_time_images", {
+          payload: {
+            pageNumber: slot.pageNumber,
+            rowNumber: slot.slot,
+            cell: payload.cell,
+            ruleBand: payload.ruleBand,
+          },
+        });
+      } catch {
+        recognized = { availability: "error" };
+      }
+      detail[role] = interpretVisionTimePair(recognized);
+    };
+    await run("full", slot.captures.full);
+    if (slot.captures.baseline) await run("baseline", slot.captures.baseline);
+    const chosen = chooseDurationRead(detail);
+    if (!chosen?.dualOk) {
+      return {
+        origin: "unread",
+        frames: null,
+        text: chosen?.e ?? null,
+        dualOk: false,
+        readKind: chosen?.readKind ?? null,
+        bandCount: detail.bandCount,
+        note: "判定不能または不一致。最終Cut尺にしない。",
+      };
+    }
+    return {
+      origin: "ocr",
+      frames: chosen.frames,
+      text: chosen.e ?? null,
+      dualOk: true,
+      readKind: chosen.readKind,
+      bandCount: detail.bandCount,
+      note: "事前解析の候補読み。Cut尺確定ではない。",
+    };
+  }
+  if (typeof options.recognize === "function") {
+    return recognizeBrowserBandsDurationSlot(slot, options.recognize);
+  }
+  return unreadDuration("既存尺OCR（recognize_time_images）がこの環境にない");
 }
 
 export const CUT_ONE_SEARCH_PAGE_LIMIT = 30;
@@ -440,11 +546,21 @@ export function durationFramesByStartFromTargets(targets = []) {
   const map = new Map();
   for (const row of targets) {
     if (row?.outcome !== "selected") continue;
-    if (row.durationRead?.dualOk !== true) continue;
-    if (!Number.isInteger(row.durationRead.frames) || row.durationRead.frames < 1) continue;
+    const read = row.durationRead;
     if (typeof row.startKey !== "string" || row.startKey.length === 0) continue;
     if (map.has(row.startKey)) continue;
-    map.set(row.startKey, row.durationRead.frames);
+    if (!Number.isInteger(read?.frames) || read.frames < 1) continue;
+    if (read.dualOk === true) {
+      map.set(row.startKey, read.frames);
+      continue;
+    }
+    if (
+      read.origin === BROWSER_DURATION_ORIGIN
+      && read.strikeC !== true
+      && read.adoptStatus === "unique"
+    ) {
+      map.set(row.startKey, read.frames);
+    }
   }
   return map;
 }
