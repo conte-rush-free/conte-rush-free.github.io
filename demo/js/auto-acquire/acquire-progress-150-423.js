@@ -68,14 +68,64 @@ function avg(samples) {
   return samples.reduce((a, b) => a + b, 0) / samples.length;
 }
 
+/**
+ * Refreshes only the elapsed-time label. Percent stays on the tracker view
+ * and is not advanced by the clock.
+ */
+export function createAcquireElapsedDisplay({
+  tracker,
+  getElapsedLine,
+  onElapsed,
+  intervalMs = 250,
+  setIntervalFn = globalThis.setInterval?.bind(globalThis),
+  clearIntervalFn = globalThis.clearInterval?.bind(globalThis),
+} = {}) {
+  let timer = 0;
+  let stopped = true;
+  function elapsedLine() {
+    if (typeof getElapsedLine === "function") {
+      return getElapsedLine() ?? "";
+    }
+    return tracker?.view()?.elapsedLine ?? "";
+  }
+  function stop() {
+    stopped = true;
+    if (!timer || typeof clearIntervalFn !== "function") {
+      timer = 0;
+      return;
+    }
+    clearIntervalFn(timer);
+    timer = 0;
+  }
+  function start() {
+    stop();
+    stopped = false;
+    if (
+      typeof setIntervalFn !== "function" ||
+      (typeof getElapsedLine !== "function" && typeof tracker?.view !== "function")
+    ) {
+      return stop;
+    }
+    timer = setIntervalFn(() => {
+      if (stopped) {
+        return;
+      }
+      onElapsed?.(elapsedLine());
+    }, intervalMs);
+    return stop;
+  }
+  return { start, stop };
+}
+
 export function createAcquireProgressTracker({
   pageCount = 0,
   now = () => performance.now(),
   priors = ACQUIRE_PROGRESS_PRIORS_MS,
+  startedAt = now(),
 } = {}) {
   const pages = Math.max(0, Number(pageCount) || 0);
   const ocrPageCap = pages > 0 ? Math.min(ACQUIRE_PROGRESS_PAGE_OCR_LIMIT, pages) : ACQUIRE_PROGRESS_PAGE_OCR_LIMIT;
-  const startedAt = now();
+  const sampleStartedAt = now();
   const units = {
     load: 1,
     inspect: 0,
@@ -104,11 +154,11 @@ export function createAcquireProgressTracker({
     register: [],
   };
   const lastAt = {
-    inspect: startedAt,
-    detect: startedAt,
-    preanalyze: startedAt,
-    ocr: startedAt,
-    register: startedAt,
+    inspect: sampleStartedAt,
+    detect: sampleStartedAt,
+    preanalyze: sampleStartedAt,
+    ocr: sampleStartedAt,
+    register: sampleStartedAt,
   };
   let phase = pages ? "load" : "load";
   let maxPercent = 0;

@@ -17,7 +17,7 @@ import {
   PAPER_COLOR,
   TEXT_COLOR,
 } from "./timesheet-vector.js?v=ts-ink-1";
-import { getTimesheetPaperColor } from "./timesheet-paper-settings.js?v=p-paper-1";
+import { getTimesheetPaperColor } from "./timesheet-paper-settings.js?v=p-paper-667";
 
 export { PAGE_HEIGHT_MM, PAGE_WIDTH_MM, LAYOUT };
 export function getTimesheetLayoutInfo() {

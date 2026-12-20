@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>タイムシート</title>
-    <link rel="stylesheet" href="css/style.css?v=phase3-cut160-reprise-046b" />
+    <link rel="stylesheet" href="css/style.css?v=phase3-cut160-reprise-046b&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr679b=1&cr679c=1&cr681=1&cr682=1&cr683=1" />
   </head>
   <body class="timesheet-detached">
     <div class="timesheet-detached-shell">
@@ -67,42 +67,26 @@
               </div>
             </div>
           </div>
-          <div class="timesheet-sheet-toolbar-row timesheet-sheet-toolbar-row-edit">
-            <div
-              class="timesheet-sheet-toolbar-group"
-              data-timesheet-toolbar-group="draw"
-              role="group"
-              aria-label="手書き"
-            >
-              <span class="timesheet-sheet-toolbar-label">手書き</span>
-              <div class="timesheet-sheet-ink" role="group" aria-label="手書き">
-                <button id="timesheet-ink-pen" type="button" aria-pressed="true">ペン</button>
-                <button id="timesheet-ink-eraser" type="button" aria-pressed="false">消しゴム</button>
-                <div class="timesheet-ink-width" data-timesheet-ink-width role="group" aria-label="太さ">
-                  <span class="timesheet-ink-width-label">太さ</span>
-                  <button id="timesheet-ink-width-thin" type="button" aria-pressed="false">細</button>
-                  <button id="timesheet-ink-width-medium" type="button" aria-pressed="true">中</button>
-                  <button id="timesheet-ink-width-thick" type="button" aria-pressed="false">太</button>
-                </div>
-                <div class="timesheet-ink-width" data-timesheet-ink-eraser-size role="group" aria-label="消しゴムの大きさ" hidden>
-                  <span class="timesheet-ink-width-label">大きさ</span>
-                  <button id="timesheet-ink-eraser-small" type="button" aria-pressed="false">小</button>
-                  <button id="timesheet-ink-eraser-large" type="button" aria-pressed="true">大</button>
-                </div>
-              </div>
+          <div class="timesheet-sheet-toolbar-row timesheet-sheet-toolbar-row-edit drawing-editor-toolbar">
+            <div class="drawing-editor-tools" role="group" aria-label="描画ツール">
+              <button id="timesheet-ink-pen" type="button" aria-pressed="true">ペン</button>
+              <button id="timesheet-ink-eraser" type="button" aria-pressed="false">消しゴム</button>
             </div>
-            <div
-              class="timesheet-sheet-toolbar-group"
-              data-timesheet-toolbar-group="history"
-              role="group"
-              aria-label="履歴"
-            >
-              <span class="timesheet-sheet-toolbar-label">履歴</span>
-              <div class="timesheet-sheet-history">
-                <button id="timesheet-ink-undo" type="button">Undo</button>
-                <span class="timesheet-sheet-history-sep" aria-hidden="true"></span>
-                <button id="timesheet-ink-clear" type="button">全消去</button>
-              </div>
+            <div class="drawing-editor-sizes" data-timesheet-ink-width role="group" aria-label="ペンサイズ">
+              <button id="timesheet-ink-width-thin" type="button" data-size="thin" aria-pressed="false">細</button>
+              <button id="timesheet-ink-width-medium" type="button" data-size="medium" aria-pressed="true">中</button>
+              <button id="timesheet-ink-width-thick" type="button" data-size="thick" aria-pressed="false">太</button>
+            </div>
+            <div class="drawing-editor-viewport" role="group" aria-label="表示">
+              <button id="timesheet-ink-zoom-out" type="button" aria-label="縮小">−</button>
+              <span id="timesheet-ink-zoom" class="drawing-editor-zoom" aria-live="polite">100%</span>
+              <button id="timesheet-ink-zoom-in" type="button" aria-label="拡大">＋</button>
+              <button id="timesheet-ink-fit" type="button">Fit</button>
+            </div>
+            <div class="drawing-editor-history" role="group" aria-label="履歴">
+              <button id="timesheet-ink-undo" type="button">Undo</button>
+              <button id="timesheet-ink-redo" type="button">Redo</button>
+              <button id="timesheet-ink-clear" type="button">全消去</button>
             </div>
             <div
               class="timesheet-sheet-toolbar-group"
@@ -110,18 +94,13 @@
               role="group"
               aria-label="表示"
             >
-              <span class="timesheet-sheet-toolbar-label">表示</span>
-              <div class="timesheet-sheet-view">
-                <button id="timesheet-ink-fit" type="button">フィット</button>
-                <span id="timesheet-ink-zoom" class="timesheet-sheet-zoom" aria-live="polite">100%</span>
-                <button
-                  id="timesheet-cell-numbers"
-                  type="button"
-                  aria-pressed="true"
-                >
-                  CELL番号
-                </button>
-              </div>
+              <button
+                id="timesheet-cell-numbers"
+                type="button"
+                aria-pressed="true"
+              >
+                CELL番号
+              </button>
             </div>
             <div
               class="timesheet-sheet-toolbar-group"
@@ -134,7 +113,7 @@
                 <input
                   id="timesheet-paper-color"
                   type="color"
-                  value="#f4e3b3"
+                  value="#87cefa"
                   aria-label="用紙色ピッカー"
                 />
                 <label class="timesheet-paper-rgb">
@@ -175,12 +154,15 @@
           <canvas
             id="timesheet-handwriting-canvas"
             class="timesheet-sheet-handwriting"
+            width="1028"
+            height="1456"
+            tabindex="-1"
           ></canvas>
         </div>
       </div>
     </div>
     <script type="module">
-      import { bootTimesheetChild } from "./js/timesheet-child.js?v=p-integrity-1";
+      import { bootTimesheetChild } from "./js/timesheet-child.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
       bootTimesheetChild();
     </script>
   </body>

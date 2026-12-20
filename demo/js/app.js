@@ -6,7 +6,7 @@ import {
   loadPdfFromFile,
   openPdfDocumentFromExisting,
 } from "./pdf-loader.js?v=p-integrity-1&cr254=1";
-import { applyDevHandsOnFlags, isSharedFormatPanelsEnabled, isSharedFormatRangeEnabled, isSimpleSharedFormatAcquireEnabled, isTauriDebugResearchHost } from "./dev-hands-on-255.js?v=cr624=1";
+import { applyDevHandsOnFlags, isSharedFormatPanelsEnabled, isSharedFormatRangeEnabled, isSimpleSharedFormatAcquireEnabled, isTauriDebugResearchHost } from "./dev-hands-on-255.js?v=cr407=1";
 import { isFreeMacRegistrationAllowed } from "./free-mac-product.js?v=cr510=1";
 import { isSamePdfReconnect } from "./pdf-session.js";
 import { orderCutsForDisplay, orderCutsForPlayback } from "./cut-order.js?v=cr371=1";
@@ -25,7 +25,7 @@ import {
 import {
   bindNumericHalfWidthInputs,
   toHalfWidthAlphanumeric,
-} from "./ascii-width.js?v=cr636=1";
+} from "./ascii-width.js?v=cr634=1";
 import { createCutStore } from "./cut-store.js?v=cr371=1";
 import { proposeNextCutNumber } from "./propose-next-cut.js?v=pad-2";
 import {
@@ -61,7 +61,7 @@ import {
   parseScrubberPage,
   previewPageInfoText,
 } from "./page-scrubber.js?v=page-scrubber-3";
-import { createPanelOverlay } from "./panel-overlay.js?v=phase3-time-pdf-jump-092";
+import { createPanelOverlay, rectWithDisplayedAspect } from "./panel-overlay.js?v=phase3-time-pdf-jump-092&cr673=1&cr674=1";
 import {
   VIEW_ZOOM_FIT,
   applyCenteredViewZoom,
@@ -95,7 +95,7 @@ import {
   panelExportErrorMessage,
   preparePanelExport,
 } from "./panel-export.js?v=p11-0";
-import { createDrawingEditor } from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1";
+import { createDrawingEditor } from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
 import { decodeUploadedFile } from "./upload-image.js?v=p11-0";
 import {
   createTimelineStore,
@@ -135,7 +135,7 @@ import {
   exportCutsZipFileName,
   mp4BlobToStoredBytes,
   uniqueMp4CutZipEntry,
-} from "./mp4-cut-zip.js?v=cr636=1";
+} from "./mp4-cut-zip.js?v=cr636=1&cr681=1&cr682=1&cr683=1";
 import {
   MP4_CUT_EXPORT_SAVE_STATUS,
   blobToMp4ExportBytes,
@@ -164,13 +164,16 @@ import { paintTimesheetOnto } from "./timesheet-renderer.js?v=ts-ink-1";
 import {
   createTimesheetSheetModal,
   paintTimesheetPreviewWithInk,
-} from "./timesheet-sheet-modal.js?v=cr638=1";
+} from "./timesheet-sheet-modal.js?v=p-integrity-1";
 import {
   parseTimesheetHandwritingKey,
   timesheetHandwritingKey,
-} from "./timesheet-handwriting.js?v=cr638=1";
-import { createTimesheetEditor } from "./timesheet-editor.js?v=cr638=1";
-import { subscribeTimesheetPaperColor } from "./timesheet-paper-settings.js?v=p-paper-1";
+} from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+import { createTimesheetEditor } from "./timesheet-editor.js?v=p-integrity-1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+import {
+  getTimesheetPaperColor,
+  subscribeTimesheetPaperColor,
+} from "./timesheet-paper-settings.js?v=p-paper-1";
 import {
   TIMESHEET_BRIDGE_COMMAND,
   TIMESHEET_BRIDGE_REASON,
@@ -339,7 +342,7 @@ import {
   provisionalRegisterGateMessage,
   previewCutsFromProvisionalSession,
   rushBlockedByProvisionalSession,
-} from "./auto-acquire/cut-provisional-dev-registration.js?v=cr280=1";
+} from "./auto-acquire/cut-provisional-dev-registration.js?v=cr280=1&cr682=1&cr683=1";
 import {
   assignmentFromUniqueOcr,
   attachNumberSidecarToSession,
@@ -494,7 +497,7 @@ import {
   isAutoAcquireHost as locationIsAutoAcquireHost,
   isLocalDevBypassEnabled,
   isTemporaryDevGateEnabled,
-} from "./gate-policy.js?v=cr624=1";
+} from "./gate-policy.js?v=p15-0";
 import {
   RANGE_REGISTRATION_DENIED_MESSAGE,
   canUseProvisionalRangeRegistration,
@@ -532,7 +535,11 @@ import {
   selectDraftId,
   updateDraftGeometry,
 } from "./auto-acquire-panels.js?v=phase3-cut160-reprise-046b&cr291=1&cr423=1&cr527=1";
-import { createAcquireProgressTracker } from "./auto-acquire/acquire-progress-150-423.js?v=cr577=1";
+import {
+  createAcquireElapsedDisplay,
+  createAcquireProgressTracker,
+  formatElapsed,
+} from "./auto-acquire/acquire-progress-150-423.js?v=cr577=1&cr673=1";
 import { createPanelLinkGesture } from "./panel-link-edit.js?v=panel-link-004";
 import {
   LIST_KIND_CONFIRMED,
@@ -819,9 +826,12 @@ const timesheetPaperRemoveButton = document.querySelector("#timesheet-paper-remo
 const timesheetPaperResetButton = document.querySelector("#timesheet-paper-reset");
 const timesheetPaperPaletteEl = document.querySelector("#timesheet-paper-palette");
 const timesheetInkUndoButton = document.querySelector("#timesheet-ink-undo");
+const timesheetInkRedoButton = document.querySelector("#timesheet-ink-redo");
 const timesheetInkClearButton = document.querySelector("#timesheet-ink-clear");
 const timesheetInkFitButton = document.querySelector("#timesheet-ink-fit");
 const timesheetInkZoomLabel = document.querySelector("#timesheet-ink-zoom");
+const timesheetInkZoomOutButton = document.querySelector("#timesheet-ink-zoom-out");
+const timesheetInkZoomInButton = document.querySelector("#timesheet-ink-zoom-in");
 const timesheetCellNumbersButton = document.querySelector("#timesheet-cell-numbers");
 const timesheetCutPrevButton = document.querySelector("#timesheet-cut-prev");
 const timesheetCutNextButton = document.querySelector("#timesheet-cut-next");
@@ -846,6 +856,8 @@ const placeModeFrameButton = document.querySelector("#place-mode-frame");
 const placeModeDragButton = document.querySelector("#place-mode-drag");
 const aspectLockInput = document.querySelector("#aspect-lock");
 const capturePanelButton = document.querySelector("#capture-panel");
+const addSelectionFrameButton = document.querySelector("#add-selection-frame");
+const deleteSelectionFrameButton = document.querySelector("#delete-selection-frame");
 const autoAcquireRoot = document.querySelector("#auto-acquire");
 const autoAcquireButton = document.querySelector("#auto-acquire-panels");
 const autoAcquireAllLabel = document.querySelector("#auto-acquire-all-label");
@@ -896,8 +908,11 @@ let rushImageWindow = 0;
 let selectedCutId = null;
 let timelineCutId = null;
 let panelPlaceMode = "frame";
+let manualPlaceModeChosen = false;
+let manualAcquireUnlocked = false;
 let manualPlaceExpanded = false;
 let autoAcquireBusy = false;
+let stopAcquireElapsedDisplay = () => {};
 let autoAcquireDetectorPromise = null;
 let autoAcquireDrafts = [];
 let provisionalDevReport = { enabled: false, productRegister: 0 };
@@ -1143,7 +1158,8 @@ const overlay = createPanelOverlay(overlayEl, {
   isEnabled: () =>
     document.body.dataset.state === "viewing" &&
     Boolean(session) &&
-    canEditProduction(),
+    canEditProduction() &&
+    manualAcquireUnlocked,
   isDraftEditing: () =>
     document.body.dataset.state === "viewing" &&
     Boolean(session) &&
@@ -1300,6 +1316,10 @@ export function syncProductionPermissionUi() {
   const demoNote = document.querySelector("#demo-session-note");
   if (demoNote) {
     demoNote.hidden = !demo;
+  }
+  const demoEnd = document.querySelector("#demo-end-button");
+  if (demoEnd) {
+    demoEnd.hidden = !demo;
   }
   const demoEdition = document.querySelector("#demo-edition-label");
   if (demoEdition) {
@@ -1543,24 +1563,42 @@ function updateHistoryButtons() {
     : "Redo";
 }
 
-function updatePlaceUi() {
-  placeModeFrameButton.setAttribute(
-    "aria-pressed",
-    panelPlaceMode === "frame" ? "true" : "false",
+function syncAcquireModeEmphasis() {
+  const viewing = document.body.dataset.state === "viewing" && Boolean(session);
+  autoAcquireButton?.classList.toggle("is-mode-emphasis", false);
+  const emphasizeManual = viewing && manualPlaceModeChosen;
+  placeModeFrameButton?.classList.toggle(
+    "is-mode-emphasis",
+    emphasizeManual && panelPlaceMode === "frame",
   );
-  placeModeDragButton.setAttribute(
+  placeModeDragButton?.classList.toggle(
+    "is-mode-emphasis",
+    emphasizeManual && panelPlaceMode === "drag",
+  );
+  document
+    .querySelector(".place-modes")
+    ?.classList.toggle("is-manual-mode-chosen", emphasizeManual);
+}
+
+function updatePlaceUi() {
+  placeModeFrameButton?.setAttribute(
     "aria-pressed",
-    panelPlaceMode === "drag" ? "true" : "false",
+    manualAcquireUnlocked && panelPlaceMode === "frame" ? "true" : "false",
+  );
+  placeModeDragButton?.setAttribute(
+    "aria-pressed",
+    manualAcquireUnlocked && panelPlaceMode === "drag" ? "true" : "false",
   );
   const frame = overlay.getFrame();
-  if (aspectLockInput) {
-    aspectLockInput.checked = frame?.aspectLocked ?? true;
+  if (aspectLockInput && frame && aspectLockInput.checked !== Boolean(frame.aspectLocked)) {
+    overlay.setAspectLocked(aspectLockInput.checked);
   }
   const canUseSession =
     document.body.dataset.state === "viewing" && Boolean(session);
   const editable = canUseSession && canEditProduction();
   updateCutMediaActions();
   syncAutoAcquireUi(editable);
+  syncAcquireModeEmphasis();
   updateHistoryButtons();
 }
 
@@ -1636,7 +1674,8 @@ function syncAutoAcquireUi(editable = canEditProduction()) {
   const addShow = show && completed;
   const deleteShow = addShow && hasDrafts;
   const discardShow = extraHost && viewing && hasDrafts;
-  const manualCropAllowed = viewing && editable && !busy && !completed;
+  const manualPlaceAvailable = viewing && editable && !busy;
+  const manualCropAllowed = manualPlaceAvailable && manualAcquireUnlocked;
   const acquireLocked = completed && !needsProvisionalDiagnosisRerun();
   if (autoAcquireRoot) {
     autoAcquireRoot.hidden = !show;
@@ -1701,15 +1740,29 @@ function syncAutoAcquireUi(editable = canEditProduction()) {
     manualPlaceToggle.setAttribute("aria-expanded", "false");
   }
   if (manualPlaceEl) {
-    manualPlaceEl.hidden = !viewing || completed;
+    manualPlaceEl.hidden = false;
   }
-  placeModeFrameButton.disabled = !manualCropAllowed;
-  placeModeDragButton.disabled = !manualCropAllowed;
+  if (placeModeFrameButton) {
+    placeModeFrameButton.disabled = !manualPlaceAvailable;
+  }
+  if (placeModeDragButton) {
+    placeModeDragButton.disabled = !manualPlaceAvailable;
+  }
   if (aspectLockInput) {
-    aspectLockInput.disabled = !manualCropAllowed;
+    aspectLockInput.disabled = !manualPlaceAvailable;
   }
-  capturePanelButton.disabled = !manualCropAllowed || !overlay.getFrame();
-  overlayEl.classList.toggle("is-manual-collapsed", completed);
+  if (capturePanelButton) {
+    capturePanelButton.disabled = !manualPlaceAvailable || !overlay.getFrame();
+  }
+  if (addSelectionFrameButton) {
+    addSelectionFrameButton.disabled = !manualPlaceAvailable;
+  }
+  if (deleteSelectionFrameButton) {
+    deleteSelectionFrameButton.disabled =
+      !manualPlaceAvailable || !provisionalDeleteTarget();
+  }
+  overlayEl.classList.toggle("is-manual-collapsed", false);
+  overlayEl.classList.toggle("is-manual-idle", viewing && !manualAcquireUnlocked);
   overlay.setEnabled(manualCropAllowed);
 }
 
@@ -1815,7 +1868,7 @@ async function renderPageImageDataForDetection(pdfDocument, pageNumber, purpose 
 }
 
 function setPanelPlaceMode(nextMode) {
-  if (autoAcquireBusy || autoAcquireCompleted) {
+  if (autoAcquireBusy) {
     return;
   }
   panelPlaceMode = nextMode === "drag" ? "drag" : "frame";
@@ -1825,6 +1878,8 @@ function setPanelPlaceMode(nextMode) {
 
 function resetPanelPlaceState() {
   panelPlaceMode = "frame";
+  manualPlaceModeChosen = false;
+  manualAcquireUnlocked = false;
   manualPlaceExpanded = false;
   overlay.setMode("frame");
   aspectLockInput.checked = true;
@@ -1834,7 +1889,14 @@ function resetPanelPlaceState() {
 function initSelectionFrame() {
   overlay.resetFrame();
   aspectLockInput.checked = true;
+  manualAcquireUnlocked = true;
   setPanelPlaceMode("frame");
+}
+
+function prepareFreshPdfPlaceUi() {
+  manualPlaceModeChosen = false;
+  manualAcquireUnlocked = false;
+  updatePlaceUi();
 }
 
 function clonePanelData(panel) {
@@ -3730,7 +3792,20 @@ async function handleAutoAcquirePanels() {
   const reuseDetectLocals = isT5DetectLocalsReuseLive();
   let acquirePdf = session.document;
   let isolatedPdf = null;
+  const acquireStartedAt = performance.now();
   try {
+    stopAcquireElapsedDisplay();
+    const acquireElapsed = createAcquireElapsedDisplay({
+      getElapsedLine: () => formatElapsed(performance.now() - acquireStartedAt),
+      onElapsed(elapsedLine) {
+        if (!autoAcquireBusy || acquireProgressEl?.hidden || !acquireProgressElapsedEl) {
+          return;
+        }
+        acquireProgressElapsedEl.textContent = elapsedLine ?? "";
+      },
+    });
+    stopAcquireElapsedDisplay = () => acquireElapsed.stop();
+    acquireElapsed.start();
     if (isAcquireIsolatedPdfDocumentEnabled() && isAutoAcquireHost()) {
       const isolateStarted = performance.now();
       isolatedPdf = await openPdfDocumentFromExisting(session.document);
@@ -3764,6 +3839,7 @@ async function handleAutoAcquirePanels() {
     };
     const acquireClock = createAcquireProgressTracker({
       pageCount: selection.pageNumbers.length,
+      startedAt: acquireStartedAt,
     });
     let progressPaintAt = 0;
     let progressPaintPhase = "";
@@ -4090,10 +4166,7 @@ async function handleAutoAcquirePanels() {
             localCutNumberReads = simple.report.numberReads ?? [];
             const { durationFramesByStartFromTargets } = await import("./auto-acquire/shared-format-ocr-150-413.js?v=cr413=1&cr419=1&cr422=1");
             sharedFormatDurationByStart = durationFramesByStartFromTargets(simple.report.durationTargets);
-            if (
-              (panelStore.listAll?.() ?? []).length === 0
-              && (cutStore.listAll?.() ?? []).length === 0
-            ) {
+            if (acquireIsCurrent()) {
               paintAcquireProgress(acquireClock.markRegister(), { force: true });
               await handleProvisionalDevCommit({
                 productFlow: true,
@@ -4173,8 +4246,6 @@ async function handleAutoAcquirePanels() {
             if (
               acquireIsCurrent()
               && provisionalDevReport?.enabled
-              && (panelStore.listAll?.() ?? []).length === 0
-              && (cutStore.listAll?.() ?? []).length === 0
             ) {
               paintAcquireProgress(acquireClock.markRegister(), { force: true });
               const commitOk = await handleProvisionalDevCommit({
@@ -4393,8 +4464,6 @@ async function handleAutoAcquirePanels() {
     if (
       isResearchAcquireHost()
       && provisionalDevReport?.rowLockShadow
-      && (panelStore.listAll?.() ?? []).length === 0
-      && (cutStore.listAll?.() ?? []).length === 0
     ) {
       handleProvisionalDevCommit({
         productFlow: true,
@@ -4412,6 +4481,7 @@ async function handleAutoAcquirePanels() {
       hideProgress: true,
     });
   } finally {
+    stopAcquireElapsedDisplay();
     if (registrationAnalysisStarted && !registrationAnalysisReady) {
       registrationAnalysis.invalidate();
     }
@@ -4529,6 +4599,21 @@ function selectedDraftOnDisplayedPage() {
   return draft;
 }
 
+function provisionalPageDrafts() {
+  const page = displayedAcquirePage() ?? (
+    Number.isInteger(session?.currentPage) ? session.currentPage : null
+  );
+  if (page == null) return [];
+  return draftsForPage(autoAcquireDrafts, page);
+}
+
+function provisionalDeleteTarget() {
+  const selected = selectedDraftOnDisplayedPage();
+  if (selected) return selected;
+  const onPage = provisionalPageDrafts();
+  return onPage.length === 1 ? onPage[0] : null;
+}
+
 function clearOffPageFrameSelection() {
   const page = session?.currentPage;
   const draft = findDraft(autoAcquireDrafts, selectedDraftId);
@@ -4547,6 +4632,7 @@ function refreshAcquireDraftOverlay() {
   const page = displayedAcquirePage();
   clearOffPageFrameSelection();
   overlay.setSelectedDraftId(page == null ? null : selectedDraftId);
+  overlay.setDraftAspectLocked(Boolean(aspectLockInput?.checked));
   overlay.setDraftEditing(
     document.body.dataset.state === "viewing" &&
       Boolean(session) &&
@@ -4563,20 +4649,27 @@ function addProvisionalFrame() {
   if (rejectReadOnlyEdit()) {
     return;
   }
-  if (!isAutoAcquireEnabled() || !autoAcquireCompleted || autoAcquireBusy) {
+  if (!isAutoAcquireEnabled() || autoAcquireBusy) {
     return;
   }
   if (!session) {
     return;
   }
-  const pageNumber = displayedAcquirePage();
+  const pageNumber = displayedAcquirePage() ?? (
+    Number.isInteger(session.currentPage) ? session.currentPage : null
+  );
   if (!Number.isInteger(pageNumber)) {
     return;
   }
+  const baseRect = resolveAddDraftRect({
+    formatRect: representativeFormatRect(autoAcquireDrafts),
+  });
+  const bounds = overlayEl.getBoundingClientRect();
+  const sized = aspectLockInput?.checked
+    ? rectWithDisplayedAspect(baseRect, bounds.width, bounds.height)
+    : baseRect;
   const rect = placeRectAvoidingOverlap(
-    resolveAddDraftRect({
-      formatRect: representativeFormatRect(autoAcquireDrafts),
-    }),
+    sized,
     draftsForPage(autoAcquireDrafts, pageNumber),
   );
   const { drafts, added } = addDraftFrame(autoAcquireDrafts, pageNumber, rect);
@@ -4603,8 +4696,8 @@ function deleteSelectedProvisionalFrame() {
     return;
   }
   // Restored candidates are editable project state, also in staged Web.
-  const pageNumber = displayedAcquirePage();
-  const selected = selectedDraftOnDisplayedPage();
+  const selected = provisionalDeleteTarget();
+  const pageNumber = selected?.pageNumber ?? displayedAcquirePage();
   const draftId = selected?.id ?? null;
   if (!draftId || pageNumber == null) {
     setPanelPlaceMessage("削除する仮Frameを選択してください。");
@@ -4704,10 +4797,12 @@ function canReeditSelectedConfirmedPanel() {
   if (!panelId) {
     return false;
   }
-  return isEditableConfirmedPanelMedia(
-    panelStore.getById(panelId),
-    panelMediaStore.get(panelId),
-  );
+  const panel = panelStore.getById(panelId);
+  const media = panelMediaStore.get(panelId);
+  if (isEditableConfirmedPanelMedia(panel, media)) {
+    return true;
+  }
+  return Boolean(panel && isPdfPanel(panel) && session?.document);
 }
 
 function selectedConfirmedDrawingContext() {
@@ -4725,7 +4820,26 @@ function selectedConfirmedDrawingContext() {
   return { cutId: selectedCutId, placementId: selectedPlacementId };
 }
 
-function handleEditSelectedConfirmedDrawing() {
+async function ensureConfirmedPanelEditMedia(panelId) {
+  const panel = panelStore.getById(panelId);
+  const media = panelMediaStore.get(panelId);
+  if (isEditableConfirmedPanelMedia(panel, media)) {
+    return true;
+  }
+  if (!panel || !isPdfPanel(panel) || !session?.document) {
+    return false;
+  }
+  const cropped = await cropPanelImageToIndependentPng(session.document, panel);
+  return Boolean(panelMediaStore.set(panelId, {
+    kind: PANEL_CANONICAL_PNG_KIND,
+    blob: cropped.blob,
+    mimeType: cropped.mimeType,
+    width: cropped.width,
+    height: cropped.height,
+  }));
+}
+
+async function handleEditSelectedConfirmedDrawing() {
   const panelId = selectedConfirmedEditPanelId();
   if (!panelId || !canReeditSelectedConfirmedPanel()) {
     return;
@@ -4733,7 +4847,12 @@ function handleEditSelectedConfirmedDrawing() {
   if (selectedTimelinePanelId !== panelId) {
     selectTimelinePanel(panelId);
   }
-  handleEditDrawing(panelId, selectedConfirmedDrawingContext());
+  const ready = await ensureConfirmedPanelEditMedia(panelId);
+  if (!ready) {
+    setPanelPlaceMessage("確定Panelの画像を編集用に用意できませんでした。");
+    return;
+  }
+  await handleEditDrawing(panelId, selectedConfirmedDrawingContext());
 }
 
 function updateCutMediaActions() {
@@ -5175,8 +5294,12 @@ function captureCurrentFrame() {
   if (rejectReadOnlyEdit()) {
     return;
   }
-  if (autoAcquireBusy || autoAcquireCompleted) {
+  if (autoAcquireBusy) {
     return;
+  }
+  if (!manualAcquireUnlocked) {
+    manualAcquireUnlocked = true;
+    setPanelPlaceMode("frame");
   }
   if (!session) {
     return;
@@ -7606,7 +7729,6 @@ const timesheetSheetModal = createTimesheetSheetModal({
   overlay: timesheetSheetOverlay,
   closeButton: timesheetSheetCloseButton,
   paperCanvas: timesheetSheetPaperEl,
-  focusEl: timesheetHandwritingCanvasEl,
   prevButton: timesheetSheetPrevButton,
   nextButton: timesheetSheetNextButton,
   infoEl: timesheetSheetPageEl,
@@ -7776,9 +7898,12 @@ const timesheetEditor = createTimesheetEditor({
     penButton: timesheetInkPenButton,
     eraserButton: timesheetInkEraserButton,
     undoButton: timesheetInkUndoButton,
+    redoButton: timesheetInkRedoButton,
     clearButton: timesheetInkClearButton,
     fitButton: timesheetInkFitButton,
     zoomLabel: timesheetInkZoomLabel,
+    zoomOutButton: timesheetInkZoomOutButton,
+    zoomInButton: timesheetInkZoomInButton,
     cellNumbersButton: timesheetCellNumbersButton,
     widthThinButton: timesheetInkWidthThinButton,
     widthMediumButton: timesheetInkWidthMediumButton,
@@ -7820,6 +7945,9 @@ const timesheetEditor = createTimesheetEditor({
     },
     onUndo(envelope = {}) {
       dispatchTimesheetCommand(TIMESHEET_BRIDGE_COMMAND.UNDO, envelope);
+    },
+    onRedo(envelope = {}) {
+      dispatchTimesheetCommand(TIMESHEET_BRIDGE_COMMAND.REDO, envelope);
     },
     onClear(envelope = {}) {
       dispatchTimesheetCommand(TIMESHEET_BRIDGE_COMMAND.CLEAR, envelope);
@@ -8175,7 +8303,7 @@ function clearTimesheetModalPaper() {
   if (ctx) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#f4e3b3";
+    ctx.fillStyle = getTimesheetPaperColor();
     ctx.fillRect(0, 0, timesheetSheetPaperEl.width, timesheetSheetPaperEl.height);
     ctx.restore();
   }
@@ -11710,7 +11838,7 @@ function requestProjectName(currentName) {
   return Promise.resolve(nextName);
 }
 
-function requestProjectConfirm(message, acceptLabel) {
+export function requestProjectConfirm(message, acceptLabel) {
   if (typeof evenPlaceConfirm?.ask === "function") {
     return evenPlaceConfirm.ask({
       message,
@@ -12461,6 +12589,9 @@ async function handleFileChange(event, { forceNew = false } = {}) {
       }
       setState("viewing", "");
       initSelectionFrame();
+      if (!reconnecting) {
+        prepareFreshPdfPlaceUi();
+      }
       if (reconnecting) {
         requestAllThumbnails();
       }
@@ -13520,18 +13651,33 @@ function bindAppListenersOnce() {
   xdtsNextSheetButton?.addEventListener("click", () => {
     handleXdtsSheetStep(1);
   });
-  placeModeFrameButton.addEventListener("click", () => {
+  pageStageEl?.addEventListener("pointerdown", () => {
+    if (manualAcquireUnlocked) {
+      return;
+    }
+    if (document.body.dataset.state !== "viewing" || !session || !canEditProduction()) {
+      return;
+    }
+    if (autoAcquireBusy) {
+      return;
+    }
+    manualAcquireUnlocked = true;
     setPanelPlaceMode("frame");
-  });
-  placeModeDragButton.addEventListener("click", () => {
-    setPanelPlaceMode("drag");
+  }, true);
+  addSelectionFrameButton?.addEventListener("click", () => {
+    addProvisionalFrame();
   });
   aspectLockInput.addEventListener("change", () => {
     overlay.setAspectLocked(aspectLockInput.checked);
+    overlay.setDraftAspectLocked(aspectLockInput.checked);
+    refreshAcquireDraftOverlay();
     updatePlaceUi();
   });
-  capturePanelButton.addEventListener("click", () => {
+  capturePanelButton?.addEventListener("click", () => {
     captureCurrentFrame();
+  });
+  deleteSelectionFrameButton?.addEventListener("click", () => {
+    deleteSelectedProvisionalFrame();
   });
   autoAcquireButton?.addEventListener("click", () => {
     void handleAutoAcquirePanels();
@@ -13689,14 +13835,19 @@ function bindAppListenersOnce() {
       return;
     }
     const key = event.key.toLowerCase();
-    if (key !== "z") {
-      return;
-    }
     const modifier = event.metaKey || event.ctrlKey;
     if (!modifier) {
       return;
     }
     if (isTextEditingTarget(event.target)) {
+      return;
+    }
+    if (key === "y") {
+      event.preventDefault();
+      handleRedo();
+      return;
+    }
+    if (key !== "z") {
       return;
     }
     event.preventDefault();

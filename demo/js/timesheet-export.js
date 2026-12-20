@@ -6,9 +6,9 @@ import {
   renderTimesheetSheet,
 } from "./timesheet-renderer.js?v=ts-ink-1";
 import { PAPER_COLOR } from "./timesheet-vector.js?v=ts-ink-1";
-import { getTimesheetPaperColor } from "./timesheet-paper-settings.js?v=p-paper-1";
+import { getTimesheetPaperColor } from "./timesheet-paper-settings.js?v=p-paper-667";
 import { buildSheetView } from "./timesheet-model.js?v=p8-0";
-import { renderHandwriting } from "./timesheet-handwriting.js?v=cr638=1";
+import { renderHandwriting } from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
 import { PANEL_EXPORT_JPEG_QUALITY } from "./panel-export.js?v=p11-0";
 import { orderCutsForPlayback } from "./cut-order.js";
 

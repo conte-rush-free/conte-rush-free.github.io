@@ -61,7 +61,7 @@ export const PANEL_SNAPSHOT_KIND = "snapshot";
 export { PANEL_CANONICAL_PNG_KIND };
 export const UNSUPPORTED_SCHEMA_MESSAGE =
   "未対応のschemaVersionです。保存データを上書きしません。";
-export const DRAFT_DB_NAME = "conte-rush-web-demo-150-621";
+export const DRAFT_DB_NAME = "conte-rush-web-demo-150-682";
 // Connection barrier: old version-2 clients must close before newer facts can be saved.
 // Record schemas/stores are unchanged; never downgrade or rebuild user data.
 export const DRAFT_DB_VERSION = 3;

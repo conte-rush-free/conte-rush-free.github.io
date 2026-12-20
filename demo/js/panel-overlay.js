@@ -126,6 +126,26 @@ export function resizeRectFromHandle(rect, handle, point) {
   return resizeRectFromCorner(rect, handle, point);
 }
 
+/** Displayed 16:9 uses the page box, not normalized width/height. */
+export function rectWithDisplayedAspect(rect, overlayWidth, overlayHeight) {
+  if (!rect) {
+    return rect;
+  }
+  const boxWidth = Math.max(1, Number(overlayWidth) || 1);
+  const boxHeight = Math.max(1, Number(overlayHeight) || 1);
+  let width = rect.width;
+  let height = heightForVisualAspect(width, boxWidth, boxHeight);
+  if (height > 1) {
+    height = 1;
+    width = widthForVisualAspect(height, boxWidth, boxHeight);
+  }
+  if (width > 1) {
+    width = 1;
+    height = heightForVisualAspect(width, boxWidth, boxHeight);
+  }
+  return clampRect(rect.x, rect.y, width, height);
+}
+
 export const DRAFT_EDIT_HANDLES = ["n", "s", "e", "w", "nw", "ne", "sw", "se"];
 
 function overlaySize(overlayEl) {
@@ -166,6 +186,7 @@ export function createPanelOverlay(overlayEl, options) {
   let interaction = null;
   let selectedDraftId = null;
   let draftInteraction = null;
+  let draftAspectLocked = false;
 
   function isEnabled() {
     return Boolean(options.isEnabled?.());
@@ -394,6 +415,10 @@ export function createPanelOverlay(overlayEl, options) {
     }
   }
 
+  function setDraftAspectLocked(locked) {
+    draftAspectLocked = Boolean(locked);
+  }
+
   function setDraftEditing(enabled) {
     overlayEl.classList.toggle("is-draft-editing", enabled);
     if (!enabled) {
@@ -552,6 +577,9 @@ export function createPanelOverlay(overlayEl, options) {
     if (frameEl) {
       overlayEl.appendChild(frameEl);
     }
+    overlayEl.querySelectorAll(".acquire-draft-rect").forEach((element) => {
+      overlayEl.appendChild(element);
+    });
     if (draftEl) {
       overlayEl.appendChild(draftEl);
     }
@@ -744,7 +772,7 @@ export function createPanelOverlay(overlayEl, options) {
   overlayEl.addEventListener("pointermove", (event) => {
     if (draftInteraction && event.pointerId === draftInteraction.pointerId) {
       const point = clientToRelative(event);
-      const next =
+      const moved =
         draftInteraction.type === "move"
           ? moveRect(
               draftInteraction.start,
@@ -756,6 +784,11 @@ export function createPanelOverlay(overlayEl, options) {
               draftInteraction.handle,
               point,
             );
+      const size = overlaySize(overlayEl);
+      const next =
+        draftInteraction.type === "resize" && draftAspectLocked
+          ? rectWithDisplayedAspect(moved, size.width, size.height)
+          : moved;
       const preview = options.onDraftGesturePreview?.(draftInteraction.draftId, next);
       placeDraftElement(draftInteraction.draftId, preview?.rect ?? next);
       return;
@@ -843,6 +876,7 @@ export function createPanelOverlay(overlayEl, options) {
   return {
     setEnabled,
     setDraftEditing,
+    setDraftAspectLocked,
     setMode,
     renderPanels,
     renderAcquireDrafts,

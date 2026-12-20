@@ -53,6 +53,151 @@ h1 {
   font-weight: 700;
 }
 
+.app-brand {
+  position: relative;
+}
+
+.app-brand-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-brand-button:hover,
+.app-brand-button[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+.app-brand-menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.app-brand-menu[hidden] {
+  display: none;
+}
+
+.app-brand-menu button {
+  display: block;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-brand-menu button:hover,
+.app-brand-menu button:focus-visible {
+  background: #2c3544;
+}
+
+.app-info-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 3.5rem 1rem 1rem;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.app-info-overlay[hidden] {
+  display: none;
+}
+
+.app-info-card {
+  width: min(24rem, 100%);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg, #111);
+  color: var(--text);
+}
+
+.app-info-card.is-license {
+  width: min(40rem, 100%);
+}
+
+.app-info-card h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+}
+
+.app-info-body {
+  font-size: 0.85rem;
+}
+
+.app-info-body p {
+  margin: 0 0 0.55rem;
+}
+
+.app-info-body ul {
+  margin: 0 0 0.55rem;
+  padding-left: 1.2rem;
+}
+
+.app-info-body a,
+.app-info-body button.app-info-license-link,
+#app-info-third-party,
+#app-info-back-version,
+#app-info-back-licenses {
+  color: var(--accent);
+}
+
+.app-info-body button.app-info-license-link,
+#app-info-third-party,
+#app-info-back-version,
+#app-info-back-licenses {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-info-license-list {
+  margin: 0 0 0.55rem;
+  padding-left: 1.2rem;
+}
+
+.app-info-license-text {
+  max-height: 60vh;
+  margin: 0 0 0.55rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.app-info-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .file-picker {
   position: relative;
   display: inline-flex;
@@ -520,7 +665,18 @@ body[data-state="viewing"] .page-stage {
   pointer-events: auto;
 }
 
+.panel-overlay.is-draft-editing .selection-frame {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.panel-overlay.is-draft-editing .selection-handle {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .panel-overlay.is-draft-editing .acquire-draft-rect {
+  z-index: 4;
   pointer-events: auto;
   cursor: pointer;
 }
@@ -667,6 +823,11 @@ body[data-state="viewing"] .page-stage {
   pointer-events: none;
 }
 
+.panel-overlay.is-manual-idle .selection-frame {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .panel-place-bar {
   display: flex;
   flex-wrap: wrap;
@@ -677,7 +838,23 @@ body[data-state="viewing"] .page-stage {
   background: var(--panel);
 }
 
-.place-modes,
+.place-modes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.history-actions[hidden],
+.history-actions {
+  display: none !important;
+}
+
+.place-mode-label {
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
 .history-actions,
 .manual-place {
   display: flex;
@@ -918,13 +1095,25 @@ html[data-theme="light"] .acquire-progress .acquire-progress-fill,
   box-sizing: border-box;
 }
 
+#auto-acquire-panels.is-mode-emphasis {
+  border-color: var(--frame);
+  box-shadow: 0 0 0 1px var(--frame);
+}
+
 #manual-place-toggle {
   color: var(--muted);
 }
 
-.place-modes button[aria-pressed="true"] {
+.place-modes.is-manual-mode-chosen button[aria-pressed="true"] {
+  background: #3a4454;
+  border-color: #6a7380;
+}
+
+.place-modes.is-manual-mode-chosen button.is-mode-emphasis,
+.place-modes button.is-mode-emphasis {
   background: #3a4454;
   border-color: var(--frame);
+  box-shadow: 0 0 0 1px var(--frame);
 }
 
 .right-sidebar {
@@ -1760,7 +1949,7 @@ html.confirmed-panel-drag-active body {
   max-width: 28rem;
   height: auto;
   aspect-ratio: 257 / 364;
-  background: #f4e3b3;
+  background: #87cefa;
   border: 1px solid var(--border);
 }
 
@@ -2074,17 +2263,21 @@ html.confirmed-panel-drag-active body {
 
 .timesheet-sheet-paper {
   display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
   aspect-ratio: 257 / 364;
-  background: #f4e3b3;
+  background: #87cefa;
   border: 1px solid var(--border);
+  pointer-events: none;
 }
 
 .timesheet-sheet-handwriting {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
@@ -2094,18 +2287,20 @@ html.confirmed-panel-drag-active body {
   cursor: crosshair;
 }
 
+.timesheet-sheet-handwriting.is-eraser {
+  cursor: none;
+}
+
 .timesheet-sheet-surface.is-panning,
+.timesheet-sheet-surface.is-panning *,
 .timesheet-sheet-handwriting.is-panning {
   cursor: grab;
 }
 
 .timesheet-sheet-surface.is-grabbing,
+.timesheet-sheet-surface.is-grabbing *,
 .timesheet-sheet-handwriting.is-grabbing {
   cursor: grabbing;
-}
-
-.timesheet-sheet-handwriting.is-eraser {
-  cursor: none;
 }
 
 body.timesheet-detached {
@@ -3979,6 +4174,59 @@ body[data-session-mode="demo"] .auth-gate {
 
 #persist-retry-button {
   font-size: 0.72rem;
+}
+
+#update-check-button {
+  font-size: 0.72rem;
+}
+
+.update-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 3.5rem 1rem 1rem;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.update-overlay[hidden] {
+  display: none;
+}
+
+.update-overlay-card {
+  width: min(22rem, 100%);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg, #111);
+  color: var(--text);
+}
+
+.update-overlay-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.update-status {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+}
+
+.update-status.is-error {
+  color: var(--danger);
+}
+
+.update-progress {
+  width: 100%;
+  height: 0.55rem;
+}
+
+.update-overlay-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
 }
 
 #persist-retry-button[hidden] {

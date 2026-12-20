@@ -431,21 +431,30 @@ export function commitProvisionalDevRegistration(plan, {
   if (!panelStore || !cutStore || !timelineStore) {
     return { ok: false, committed: false, persist: false, message: "登録先がありません。" };
   }
-  if ((panelStore.listAll?.() ?? []).length > 0 || (cutStore.listAll?.() ?? []).length > 0) {
-    return {
-      ok: false,
-      committed: false,
-      persist: false,
-      reason: "existing-data",
-      message: "既存のPanelまたはCutがあるため、このプロジェクトには暫定登録しません。",
-    };
+  const existingPanels = panelStore.listAll?.() ?? [];
+  const existingCuts = cutStore.listAll?.() ?? [];
+  const panelByDraft = new Map();
+  for (const panel of existingPanels) {
+    if (panel?.sourceDraftId) panelByDraft.set(panel.sourceDraftId, panel.id);
   }
+  const usedNumbers = new Set(existingCuts.map((cut) => String(cut.cutNumber)));
+  const usedStartKeys = new Set(existingCuts.map((cut) => cut.startKey).filter(Boolean));
+  const ownedPanelIds = new Set(existingCuts.flatMap((cut) => cut.panelIds ?? []));
+  let nextNumber = existingCuts.reduce((max, cut) => {
+    const value = Number(cut.cutNumber);
+    return Number.isFinite(value) ? Math.max(max, value) : max;
+  }, 0);
   const panelIds = [];
   const cutIds = [];
   const metaByCutId = new Map();
   const idMap = new Map();
   try {
     for (const item of plan.panels) {
+      const reused = item.draftId ? panelByDraft.get(item.draftId) : null;
+      if (reused) {
+        idMap.set(item.planId, reused);
+        continue;
+      }
       const panel = panelStore.add({
         pageNumber: item.pageNumber,
         x: item.x,
@@ -457,12 +466,26 @@ export function commitProvisionalDevRegistration(plan, {
       if (!panel?.id) throw new Error("Panelを作れませんでした。");
       panelIds.push(panel.id);
       idMap.set(item.planId, panel.id);
+      if (item.draftId) panelByDraft.set(item.draftId, panel.id);
     }
     for (const cut of plan.cuts) {
+      if (cut.startKey && usedStartKeys.has(cut.startKey)) continue;
       const memberIds = cut.planPanelIds.map((planId) => idMap.get(planId));
       if (memberIds.some((id) => !id)) throw new Error("Panelの対応が欠けています。");
+      if (memberIds.length > 0 && memberIds.every((id) => ownedPanelIds.has(id))) continue;
+      let cutNumber = String(cut.cutNumber);
+      if (existingCuts.length > 0) {
+        nextNumber += 1;
+        cutNumber = String(nextNumber);
+      } else if (usedNumbers.has(cutNumber)) {
+        while (usedNumbers.has(cutNumber)) {
+          nextNumber += 1;
+          cutNumber = String(nextNumber);
+        }
+      }
+      usedNumbers.add(cutNumber);
       const added = cutStore.add({
-        cutNumber: cut.cutNumber,
+        cutNumber,
         durationFrames: cut.durationFrames,
         panelIds: memberIds,
         documentOrder: cut.documentOrder,
@@ -476,6 +499,7 @@ export function commitProvisionalDevRegistration(plan, {
       });
       if (!added?.id) throw new Error("Cutを作れませんでした。");
       cutIds.push(added.id);
+      for (const id of memberIds) ownedPanelIds.add(id);
       metaByCutId.set(added.id, {
         startKey: cut.startKey,
         startKind: cut.startKind,
@@ -502,6 +526,17 @@ export function commitProvisionalDevRegistration(plan, {
     for (const cutId of cutIds) cutStore.remove?.(cutId);
     for (const panelId of panelIds) panelStore.remove?.(panelId);
     return { ok: false, committed: false, persist: false, message: error.message };
+  }
+  if (cutIds.length === 0) {
+    for (const cutId of cutIds) timelineStore.removeByCutId?.(cutId);
+    for (const cutId of cutIds) cutStore.remove?.(cutId);
+    for (const panelId of panelIds) panelStore.remove?.(panelId);
+    return {
+      ok: false,
+      committed: false,
+      persist: false,
+      message: "追加できるCutがありません。",
+    };
   }
   return {
     ok: true,

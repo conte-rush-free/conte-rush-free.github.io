@@ -9,9 +9,12 @@ import {
   headerColumns,
   sheetBox,
 } from "./timesheet-layout.js";
-import { getTimesheetPaperColor } from "./timesheet-paper-settings.js?v=p-paper-1";
+import {
+  DEFAULT_TIMESHEET_PAPER_COLOR,
+  getTimesheetPaperColor,
+} from "./timesheet-paper-settings.js?v=p-paper-667";
 
-export const PAPER_COLOR = "#f4e3b3";
+export const PAPER_COLOR = DEFAULT_TIMESHEET_PAPER_COLOR;
 export const INK = "#b85a3c";
 export const INK_DARK = "#7a2c1c";
 export const TEXT_COLOR = "#000000";

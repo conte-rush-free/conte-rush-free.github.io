@@ -13,9 +13,14 @@ import {
 import {
   dispatchDrawingShortcut,
   isEditableDrawingTarget,
-  isFocusedButtonTarget,
   isSpaceKey,
 } from "./drawing-input.js?v=ts-keys-1";
+import {
+  bindDrawingToolButtons,
+  DRAWING_OP_TOOL_ERASER,
+  syncDrawingToolButtons,
+  syncSpacePanCursor,
+} from "./drawing-ops.js?v=cr674=1";
 import {
   DRAWING_VIEWPORT_FIT_CONTAIN,
   DRAWING_VIEWPORT_MAX_ZOOM,
@@ -27,6 +32,12 @@ import {
   originAfterZoom,
   originToLayout,
 } from "./drawing-viewport.js?v=ts-zspd-1";
+import {
+  bindDrawingInkInteraction,
+  bindPanelDrawingViewport,
+  paintStroke,
+  pointFromPointer,
+} from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "./timesheet-layout.js?v=ts-0";
 
 export const TIMESHEET_INK_TOOL_PEN = "pen";
@@ -313,9 +324,23 @@ export function renderHandwriting(ctx, strokes, width, height) {
   });
 }
 
+export function paintTimesheetStrokeWithDrawingEditor(ctx, stroke, width, height) {
+  const points = (stroke?.points ?? []).map((point) => ({
+    x: Number(point.x) * width,
+    y: Number(point.y) * height,
+  }));
+  paintStroke(ctx, {
+    tool: "pen",
+    size: Math.max(1, (Number(stroke?.width) || TIMESHEET_INK_WIDTH) * width),
+    color: TIMESHEET_INK_COLOR,
+    points,
+  });
+}
+
 export function createTimesheetHandwritingSession() {
   const sheets = new Map();
   const undoStacks = new Map();
+  const redoStacks = new Map();
   const fingerprints = new Map();
   let activeKey = null;
   let tool = TIMESHEET_INK_TOOL_PEN;
@@ -326,6 +351,7 @@ export function createTimesheetHandwritingSession() {
   let eraserPath = null;
   let erasePreview = null;
   let eraseSize = null;
+  let overlayInProgress = false;
   let onChange = null;
   let onCommit = null;
   let onInProgressChange = null;
@@ -337,7 +363,12 @@ export function createTimesheetHandwritingSession() {
   }
 
   function hasInProgressInk() {
-    return pointerId !== null || activeStroke !== null || eraserPath !== null;
+    return (
+      overlayInProgress ||
+      pointerId !== null ||
+      activeStroke !== null ||
+      eraserPath !== null
+    );
   }
 
   function fingerprintOf(key = activeKey) {
@@ -387,6 +418,7 @@ export function createTimesheetHandwritingSession() {
       sourceFingerprint: fingerprintOf(key),
     });
     undoStacks.set(key, stack);
+    redoStacks.set(key, []);
   }
 
   function finishPenStroke() {
@@ -697,6 +729,38 @@ export function createTimesheetHandwritingSession() {
       }
       return finishPenStroke();
     },
+    commitPenStroke(stroke) {
+      if (!activeKey) {
+        return false;
+      }
+      const next = cloneStroke(stroke);
+      if (!next?.points?.length) {
+        return false;
+      }
+      const before = strokesOf(activeKey);
+      pushUndo(activeKey, before);
+      setStrokes(activeKey, [...before, next]);
+      applyCurrentFingerprint(activeKey);
+      emitCommit("stroke");
+      notify();
+      return true;
+    },
+    commitErasePath(path, size = inkSize) {
+      if (!activeKey || !Array.isArray(path) || path.length === 0) {
+        return false;
+      }
+      eraseSize = normalizeTimesheetInkSize(size);
+      eraseSnapshot = cloneStrokes(strokesOf(activeKey));
+      eraserPath = [];
+      for (const point of path) {
+        appendEraseSample(point);
+      }
+      return finishErase();
+    },
+    setOverlayInProgress(active) {
+      overlayInProgress = Boolean(active);
+      onInProgressChange?.(hasInProgressInk());
+    },
     undo() {
       if (!activeKey) {
         return false;
@@ -706,6 +770,10 @@ export function createTimesheetHandwritingSession() {
       if (stack.length === 0) {
         return false;
       }
+      const current = {
+        strokes: cloneStrokes(strokesOf(activeKey)),
+        sourceFingerprint: fingerprintOf(activeKey),
+      };
       const entry = stack.pop();
       const restored = Array.isArray(entry) ? entry : entry?.strokes;
       setStrokes(activeKey, restored);
@@ -714,8 +782,39 @@ export function createTimesheetHandwritingSession() {
         Array.isArray(entry) ? fingerprintOf(activeKey) : String(entry?.sourceFingerprint ?? ""),
       );
       undoStacks.set(activeKey, stack);
+      const redo = redoStacks.get(activeKey) ?? [];
+      redo.push(current);
+      redoStacks.set(activeKey, redo);
       notify();
       emitCommit("undo");
+      return true;
+    },
+    redo() {
+      if (!activeKey) {
+        return false;
+      }
+      clearEraseGesture();
+      const stack = redoStacks.get(activeKey) ?? [];
+      if (stack.length === 0) {
+        return false;
+      }
+      const current = {
+        strokes: cloneStrokes(strokesOf(activeKey)),
+        sourceFingerprint: fingerprintOf(activeKey),
+      };
+      const entry = stack.pop();
+      const restored = Array.isArray(entry) ? entry : entry?.strokes;
+      setStrokes(activeKey, restored);
+      fingerprints.set(
+        activeKey,
+        Array.isArray(entry) ? fingerprintOf(activeKey) : String(entry?.sourceFingerprint ?? ""),
+      );
+      redoStacks.set(activeKey, stack);
+      const undo = undoStacks.get(activeKey) ?? [];
+      undo.push(current);
+      undoStacks.set(activeKey, undo);
+      notify();
+      emitCommit("redo");
       return true;
     },
     clear() {
@@ -778,15 +877,18 @@ export function bindTimesheetHandwritingOverlay({
   scrollport: scrollportOption,
   fitButton,
   zoomLabel,
+  zoomOutButton,
+  zoomInButton,
   penButton,
-    eraserButton,
-    undoButton,
-    clearButton,
-    widthButtons = [],
-    eraserSizeButtons = [],
-    widthGroup,
-    eraserSizeGroup,
-  } = {}) {
+  eraserButton,
+  undoButton,
+  redoButton,
+  clearButton,
+  widthButtons = [],
+  eraserSizeButtons = [],
+  widthGroup,
+  eraserSizeGroup,
+} = {}) {
   if (!canvas || !session) {
     return {
       redraw() {},
@@ -797,22 +899,11 @@ export function bindTimesheetHandwritingOverlay({
     };
   }
 
-  let cursorPoint = null;
-  const rawSetTarget = session.setTarget?.bind(session);
   const scrollport =
     scrollportOption ??
     canvas?.closest?.(".timesheet-sheet-scroll") ??
     surface?.closest?.(".timesheet-sheet-scroll") ??
     null;
-  // RAM presentation only. Not annotation state, not per-Cut/sheet, not
-  // saved. Cut/sheet switches keep this zoom; Fit reapplies it.
-  let zoom = 1;
-  let userZoomed = false;
-  let originX = 0;
-  let originY = 0;
-  let spaceHeld = false;
-  let panPointerId = null;
-  let panLast = null;
 
   function paperRect() {
     return (
@@ -822,222 +913,10 @@ export function bindTimesheetHandwritingOverlay({
     );
   }
 
-  function viewportMetrics() {
-    return timesheetScrollportMetrics(scrollport);
-  }
-
-  function minZoom() {
-    const metrics = viewportMetrics();
-    return timesheetViewportFitZoom(metrics.viewportWidth, metrics.viewportHeight);
-  }
-
-  function syncZoomLabel() {
-    if (zoomLabel) {
-      zoomLabel.textContent = timesheetViewportZoomPercent(zoom);
-    }
-  }
-
-  function applyLayout() {
-    if (!surface?.style) {
-      return;
-    }
-    const size = timesheetViewportContentSize(zoom);
-    surface.style.width = `${size.width}px`;
-    surface.style.height = `${size.height}px`;
-    surface.style.maxWidth = "none";
-    const metrics = viewportMetrics();
-    const laidOut = originToLayout({
-      originX,
-      originY,
-      contentWidth: TIMESHEET_VIEWPORT_CONTENT_WIDTH,
-      contentHeight: TIMESHEET_VIEWPORT_CONTENT_HEIGHT,
-      viewportWidth: metrics.viewportWidth,
-      viewportHeight: metrics.viewportHeight,
-      zoom,
-    });
-    originX = laidOut.originX;
-    originY = laidOut.originY;
-    surface.style.left = `${laidOut.left}px`;
-    surface.style.top = `${laidOut.top}px`;
-    surface.style.marginLeft = "0px";
-    surface.style.marginTop = "0px";
-    if (scrollport) {
-      scrollport.scrollLeft = 0;
-      scrollport.scrollTop = 0;
-    }
-  }
-
-  function applyFit() {
-    userZoomed = false;
-    zoom = minZoom();
-    const metrics = viewportMetrics();
-    const fitted = fitOrigin({
-      contentWidth: TIMESHEET_VIEWPORT_CONTENT_WIDTH,
-      contentHeight: TIMESHEET_VIEWPORT_CONTENT_HEIGHT,
-      viewportWidth: metrics.viewportWidth,
-      viewportHeight: metrics.viewportHeight,
-      zoom,
-    });
-    originX = fitted.originX;
-    originY = fitted.originY;
-    applyLayout();
-    syncZoomLabel();
-    redraw();
-  }
-
-  function applyWheelZoom(event) {
-    if (!timesheetOverlayOwnsKeyboard(canvas, ownsKeyboard)) {
-      return false;
-    }
-    event.preventDefault?.();
-    const metrics = viewportMetrics();
-    const oldZoom = zoom;
-    const next = nextZoomFromWheel({
-      zoom: oldZoom,
-      deltaY: event.deltaY,
-      deltaMode: event.deltaMode,
-      minZoom: timesheetViewportFitZoom(metrics.viewportWidth, metrics.viewportHeight),
-      maxZoom: TIMESHEET_VIEWPORT_MAX_ZOOM,
-    });
-    userZoomed = true;
-    if (next === oldZoom) {
-      applyLayout();
-      syncZoomLabel();
-      redraw();
-      return true;
-    }
-    const rect = scrollport?.getBoundingClientRect?.() ?? {
-      left: 0,
-      top: 0,
-    };
-    const moved = originAfterZoom({
-      originX,
-      originY,
-      pointerX: event.clientX - rect.left - metrics.padL,
-      pointerY: event.clientY - rect.top - metrics.padT,
-      oldZoom,
-      newZoom: next,
-      contentWidth: TIMESHEET_VIEWPORT_CONTENT_WIDTH,
-      contentHeight: TIMESHEET_VIEWPORT_CONTENT_HEIGHT,
-      viewportWidth: metrics.viewportWidth,
-      viewportHeight: metrics.viewportHeight,
-    });
-    zoom = next;
-    originX = moved.originX;
-    originY = moved.originY;
-    applyLayout();
-    syncZoomLabel();
-    redraw();
-    return true;
-  }
-
-  function onViewportResize() {
-    const metrics = viewportMetrics();
-    const fitted = timesheetViewportFitZoom(
-      metrics.viewportWidth,
-      metrics.viewportHeight,
-    );
-    if (!userZoomed) {
-      applyFit();
-      return;
-    }
-    zoom = clampZoom(zoom, fitted, TIMESHEET_VIEWPORT_MAX_ZOOM);
-    const clamped = clampOrigin({
-      originX,
-      originY,
-      contentWidth: TIMESHEET_VIEWPORT_CONTENT_WIDTH,
-      contentHeight: TIMESHEET_VIEWPORT_CONTENT_HEIGHT,
-      viewportWidth: metrics.viewportWidth,
-      viewportHeight: metrics.viewportHeight,
-      zoom,
-    });
-    originX = clamped.originX;
-    originY = clamped.originY;
-    applyLayout();
-    syncZoomLabel();
-    redraw();
-  }
-
-  function eraserCursor() {
-    if (session.getTool() !== TIMESHEET_INK_TOOL_ERASER || !cursorPoint) {
-      return null;
-    }
-    return timesheetEraserCursorDisplay(
-      cursorPoint,
-      paperRect(),
-      session.getEraserSize?.() ?? TIMESHEET_INK_SIZE,
-    );
-  }
-
-  function syncEraserCursorStyle() {
-    if (!canvas.style) {
-      return;
-    }
-    if (spaceHeld || panPointerId !== null) {
-      canvas.style.cursor = panPointerId !== null ? "grabbing" : "grab";
-      return;
-    }
-    canvas.style.cursor = eraserCursor() ? "none" : "";
-  }
-
-  function setCursorFromEvent(event, rect = paperRect()) {
-    if (session.getTool() !== TIMESHEET_INK_TOOL_ERASER) {
-      cursorPoint = null;
-      syncEraserCursorStyle();
-      return;
-    }
-    const sheet = clientToSheetPoint(event.clientX, event.clientY, rect);
-    cursorPoint = sheet.inside ? { x: sheet.x, y: sheet.y } : null;
-    syncEraserCursorStyle();
-  }
-
-  function clearCursor() {
-    cursorPoint = null;
-    syncEraserCursorStyle();
-  }
-
-  if (rawSetTarget) {
-    session.setTarget = (key) => {
-      const prev = session.getTarget?.() ?? null;
-      if ((key || null) !== prev) {
-        clearCursor();
-      }
-      return rawSetTarget(key);
-    };
-  }
-
-  function syncToolButtons() {
-    const tool = session.getTool();
-    const width = session.getPenWidth?.() ?? TIMESHEET_INK_WIDTH;
-    const size = session.getEraserSize?.() ?? TIMESHEET_INK_SIZE;
-    const erasing = tool === TIMESHEET_INK_TOOL_ERASER;
-    penButton?.setAttribute?.("aria-pressed", String(tool === TIMESHEET_INK_TOOL_PEN));
-    eraserButton?.setAttribute?.("aria-pressed", String(erasing));
-    canvas.classList.toggle?.("is-eraser", erasing);
-    if (widthGroup) {
-      widthGroup.hidden = false;
-    }
-    if (eraserSizeGroup) {
-      eraserSizeGroup.hidden = true;
-    }
-    for (const item of widthButtons) {
-      item?.button?.setAttribute?.(
-        "aria-pressed",
-        String(normalizeTimesheetInkWidth(item.width) === width),
-      );
-    }
-    for (const item of eraserSizeButtons) {
-      item?.button?.setAttribute?.(
-        "aria-pressed",
-        String(normalizeTimesheetEraserSize(item.size) === size),
-      );
-    }
-  }
-
-  function redraw() {
+  function sizeCanvas() {
     const rect = paperRect();
     if (!rect || rect.width < 8 || rect.height < 8) {
-      return;
+      return false;
     }
     const dpr = globalThis.devicePixelRatio || 1;
     const width = Math.max(1, Math.round(rect.width * dpr));
@@ -1048,367 +927,201 @@ export function bindTimesheetHandwritingOverlay({
     if (canvas.height !== height) {
       canvas.height = height;
     }
-    const ctx = canvas.getContext?.("2d");
-    if (!ctx) {
-      return;
-    }
-    ctx.clearRect(0, 0, width, height);
-    renderHandwriting(ctx, session.strokes(), width, height);
-    paintEraserCursor(ctx, dpr);
-    syncToolButtons();
-    syncEraserCursorStyle();
-  }
-
-  function paintEraserCursor(ctx, dpr) {
-    const cursor = eraserCursor();
-    const radius = Number(cursor?.r);
-    if (!cursor || !Number.isFinite(radius) || typeof ctx.arc !== "function") {
-      return;
-    }
-    const x = cursor.x * dpr;
-    const y = cursor.y * dpr;
-    const r = radius * dpr;
-    const dash = Math.max(3, 3 * dpr);
-    const gap = Math.max(2, 2 * dpr);
-    ctx.save?.();
-    ctx.setLineDash?.([dash, gap]);
-    ctx.beginPath?.();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.strokeStyle = "#fff8e8";
-    ctx.lineWidth = Math.max(2, 2 * dpr);
-    ctx.stroke?.();
-    ctx.beginPath?.();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.strokeStyle = "#2a2118";
-    ctx.lineWidth = Math.max(1, dpr);
-    ctx.stroke?.();
-    ctx.restore?.();
-  }
-
-  function panBy(dx, dy) {
-    const x = Number(dx);
-    const y = Number(dy);
-    if (!x && !y) {
-      return;
-    }
-    userZoomed = true;
-    originX += x || 0;
-    originY += y || 0;
-    applyLayout();
-  }
-
-  function setPanCursor() {
-    const dragging = panPointerId !== null;
-    const hovering = spaceHeld && !dragging;
-    canvas.classList.toggle?.("is-panning", hovering);
-    canvas.classList.toggle?.("is-grabbing", dragging);
-    surface?.classList?.toggle?.("is-panning", hovering);
-    surface?.classList?.toggle?.("is-grabbing", dragging);
-    syncEraserCursorStyle();
-  }
-
-  function startPan(event) {
-    event.preventDefault?.();
-    event.stopPropagation?.();
-    canvas.setPointerCapture?.(event.pointerId);
-    panPointerId = event.pointerId;
-    panLast = { x: event.clientX, y: event.clientY };
-    setPanCursor();
-  }
-
-  function movePan(event) {
-    if (panPointerId === null || event.pointerId !== panPointerId || !panLast) {
-      return false;
-    }
-    event.preventDefault?.();
-    event.stopPropagation?.();
-    const dx = event.clientX - panLast.x;
-    const dy = event.clientY - panLast.y;
-    panLast = { x: event.clientX, y: event.clientY };
-    panBy(dx, dy);
     return true;
   }
 
-  function endPan(event) {
-    if (panPointerId === null || (event && event.pointerId !== panPointerId)) {
-      return false;
-    }
-    event?.preventDefault?.();
-    canvas.releasePointerCapture?.(panPointerId);
-    panPointerId = null;
-    panLast = null;
-    setPanCursor();
-    return true;
+  function normalizePoints(points) {
+    const width = canvas.width || 1;
+    const height = canvas.height || 1;
+    return (points ?? []).map((point) => ({
+      x: Math.min(1, Math.max(0, Number(point.x) / width)),
+      y: Math.min(1, Math.max(0, Number(point.y) / height)),
+    }));
   }
 
-  function beginSpacePan(event) {
-    if (isEditableDrawingTarget(event.target)) {
-      return false;
-    }
-    if (isFocusedButtonTarget(event.target)) {
-      return false;
-    }
-    event.preventDefault?.();
-    event.stopPropagation?.();
-    if (!spaceHeld) {
-      spaceHeld = true;
-      session.finishInProgress?.();
-      setPanCursor();
-    }
-    return true;
+  function penPixelSize() {
+    return Math.max(1, (session.getPenWidth?.() ?? 0.003) * (canvas.width || 1));
   }
 
-  function onShortcutHostBlur() {
-    if (shortcutHost?.document?.hasFocus?.()) {
-      return;
-    }
-    endSpacePan();
+  function eraserPixelSize() {
+    const radius = timesheetEraserCursorRadius(session.getEraserSize?.() ?? "medium");
+    return Math.max(1, radius * 2 * Math.min(canvas.width || 1, canvas.height || 1));
   }
 
-  function endSpacePan() {
-    if (!spaceHeld && panPointerId === null) {
-      return;
-    }
-    spaceHeld = false;
-    if (panPointerId !== null) {
-      canvas.releasePointerCapture?.(panPointerId);
-      panPointerId = null;
-      panLast = null;
-    }
-    setPanCursor();
+  if (widthGroup) {
+    widthGroup.hidden = false;
+  }
+  if (eraserSizeGroup) {
+    eraserSizeGroup.hidden = true;
   }
 
-  function onPointerDown(event) {
-    event.preventDefault?.();
-    if (spaceHeld && event.button === 0 && panPointerId === null) {
-      startPan(event);
-      return;
-    }
-    const rect = paperRect();
-    setCursorFromEvent(event, rect);
-    if (session.handlePointerDown(event, rect)) {
-      canvas.setPointerCapture?.(event.pointerId);
-    }
-    redraw();
-  }
-
-  function onPointerMove(event) {
-    if (movePan(event)) {
-      return;
-    }
-    const rect = paperRect();
-    setCursorFromEvent(event, rect);
-    if (session.handlePointerMove(event, rect)) {
-      event.preventDefault?.();
-    }
-    redraw();
-  }
-
-  function onPointerUp(event) {
-    if (endPan(event)) {
-      return;
-    }
-    if (session.handlePointerUp(event)) {
-      canvas.releasePointerCapture?.(event.pointerId);
-    }
-    setCursorFromEvent(event);
-    redraw();
-  }
-
-  function onPointerCancel(event) {
-    if (endPan(event)) {
-      return;
-    }
-    session.handlePointerCancel(event);
-    canvas.releasePointerCapture?.(event.pointerId);
-    clearCursor();
-    redraw();
-  }
-
-  function onPointerLeave(event) {
-    if (session.isErasing?.()) {
-      return;
-    }
-    clearCursor();
-    redraw();
-    event?.preventDefault?.();
-  }
-
-  canvas.addEventListener("pointerdown", onPointerDown);
-  canvas.addEventListener("pointermove", onPointerMove);
-  canvas.addEventListener("pointerup", onPointerUp);
-  canvas.addEventListener("pointercancel", onPointerCancel);
-  canvas.addEventListener("lostpointercapture", onPointerCancel);
-  canvas.addEventListener("pointerleave", onPointerLeave);
-  penButton?.addEventListener?.("click", () => {
-    session.setTool(TIMESHEET_INK_TOOL_PEN);
+  const viewport = bindPanelDrawingViewport({
+    stage: scrollport,
+    stack: surface,
+    fitButton,
+    zoomOutButton,
+    zoomInButton,
+    zoomLabel,
+    contentWidth: TIMESHEET_VIEWPORT_CONTENT_WIDTH,
+    contentHeight: TIMESHEET_VIEWPORT_CONTENT_HEIGHT,
+    maxFit: 1,
+    isOpen: () => timesheetOverlayOwnsKeyboard(canvas, ownsKeyboard),
   });
-  eraserButton?.addEventListener?.("click", () => {
-    session.setTool(TIMESHEET_INK_TOOL_ERASER);
-  });
-  undoButton?.addEventListener?.("click", () => {
-    session.undo();
-  });
-  clearButton?.addEventListener?.("click", () => {
-    session.clear();
-  });
-  for (const item of widthButtons) {
-    item?.button?.addEventListener?.("click", () => {
-      session.setPenWidth?.(item.width);
-    });
-  }
-  for (const item of eraserSizeButtons) {
-    item?.button?.addEventListener?.("click", () => {
-      session.setEraserSize?.(item.size);
-    });
-  }
 
-  function onKeyDown(event) {
-    if (!timesheetOverlayOwnsKeyboard(canvas, ownsKeyboard)) {
-      return;
-    }
-    if (isEditableDrawingTarget(event.target)) {
-      return;
-    }
-    if (isSpaceKey(event)) {
-      if (isFocusedButtonTarget(event.target)) {
+  const ink = bindDrawingInkInteraction({
+    canvas,
+    stage: scrollport,
+    viewport,
+    getCtx() {
+      sizeCanvas();
+      return canvas.getContext?.("2d") ?? null;
+    },
+    penButton,
+    eraserButton,
+    sizeButtons: (widthButtons.length > 0
+      ? widthButtons
+      : [
+          { width: TIMESHEET_INK_WIDTH_THIN },
+          { width: TIMESHEET_INK_WIDTH_MEDIUM },
+          { width: TIMESHEET_INK_WIDTH_THICK },
+        ]
+    ).map((item) => ({
+      button: item.button,
+      value: timesheetInkSizeFromWidth(item.width),
+    })),
+    undoButton,
+    redoButton,
+    clearButton,
+    isActive: () => timesheetOverlayOwnsKeyboard(canvas, ownsKeyboard),
+    ownsKeyboard: () => timesheetOverlayOwnsKeyboard(canvas, ownsKeyboard),
+    cursorElements: [canvas, surface, scrollport].filter(Boolean),
+    getTool() {
+      return session.getTool?.() ?? TIMESHEET_INK_TOOL_PEN;
+    },
+    getStrokeSize(tool) {
+      return tool === TIMESHEET_INK_TOOL_ERASER ? eraserPixelSize() : penPixelSize();
+    },
+    getStrokeColor() {
+      return TIMESHEET_INK_COLOR;
+    },
+    replay(ctx, { activeStroke } = {}) {
+      if (!sizeCanvas()) {
         return;
       }
-      beginSpacePan(event);
-      return;
-    }
-    dispatchDrawingShortcut(
-      event,
-      {
-        onPen() {
-          session.setTool(TIMESHEET_INK_TOOL_PEN);
-        },
-        onEraser() {
-          session.setTool(TIMESHEET_INK_TOOL_ERASER);
-        },
-        onSize(index) {
-          const width = TIMESHEET_INK_WIDTHS[index];
-          if (width) {
-            session.setPenWidth?.(width);
-          }
-        },
-        onUndo() {
-          session.undo();
-        },
-        onSpace() {
-          beginSpacePan(event);
-        },
-      },
-      { allowRedo: false },
-    );
-  }
-
-  function onKeyUp(event) {
-    if (!isSpaceKey(event)) {
-      return;
-    }
-    if (isEditableDrawingTarget(event.target)) {
-      return;
-    }
-    if (isFocusedButtonTarget(event.target) && !spaceHeld) {
-      return;
-    }
-    if (!timesheetOverlayOwnsKeyboard(canvas, ownsKeyboard) && !spaceHeld) {
-      return;
-    }
-    event.preventDefault?.();
-    endSpacePan();
-  }
-
-  const shortcutHost = canvas.ownerDocument?.defaultView ?? null;
-  const shortcutDocument = canvas.ownerDocument ?? shortcutHost?.document ?? null;
-  const shortcutRoots = [shortcutHost, shortcutDocument, canvas].filter(
-    (node, index, list) => node && typeof node.addEventListener === "function" && list.indexOf(node) === index,
-  );
-  for (const root of shortcutRoots) {
-    root.addEventListener("keydown", onKeyDown, true);
-    root.addEventListener("keyup", onKeyUp, true);
-  }
-  if (shortcutHost?.addEventListener) {
-    shortcutHost.addEventListener("blur", onShortcutHostBlur);
-    shortcutDocument?.addEventListener?.("visibilitychange", () => {
-      if (shortcutDocument.visibilityState === "hidden") {
-        endSpacePan();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const stroke of session.committedStrokes?.() ?? session.strokes()) {
+        paintTimesheetStrokeWithDrawingEditor(ctx, stroke, canvas.width, canvas.height);
       }
-    });
-  }
-
-  function onWheel(event) {
-    applyWheelZoom(event);
-  }
-
-  function onFitClick() {
-    applyFit();
-  }
-
-  if (scrollport?.addEventListener) {
-    scrollport.addEventListener("wheel", onWheel, { passive: false });
-  }
-  fitButton?.addEventListener?.("click", onFitClick);
+      if (activeStroke) {
+        paintStroke(ctx, activeStroke);
+      }
+      if (widthGroup) {
+        widthGroup.hidden = false;
+      }
+      if (eraserSizeGroup) {
+        eraserSizeGroup.hidden = true;
+      }
+    },
+    onStrokeCommit(command) {
+      const points = normalizePoints(command.points);
+      if (command.tool === TIMESHEET_INK_TOOL_ERASER) {
+        session.commitErasePath?.(points, command.sizeToken ?? session.getEraserSize?.());
+        return;
+      }
+      session.commitPenStroke?.({
+        tool: TIMESHEET_INK_TOOL_PEN,
+        width: session.getPenWidth?.() ?? TIMESHEET_INK_WIDTH,
+        points,
+      });
+    },
+    onUndo() {
+      session.undo?.();
+    },
+    onRedo() {
+      session.redo?.();
+    },
+    onClear() {
+      session.clear?.();
+    },
+    onToolChange(tool) {
+      session.setTool?.(
+        tool === TIMESHEET_INK_TOOL_ERASER
+          ? TIMESHEET_INK_TOOL_ERASER
+          : TIMESHEET_INK_TOOL_PEN,
+      );
+    },
+    onSizeChange(sizeToken) {
+      session.setPenWidth?.(timesheetInkWidthFromSize(sizeToken));
+      session.setEraserSize?.(sizeToken);
+    },
+    onInProgressChange(active) {
+      session.setOverlayInProgress?.(active);
+    },
+    allowRedo: true,
+    persistHistoryAlways: true,
+    manageHistoryButtons: false,
+  });
 
   const observer =
     surface && typeof ResizeObserver === "function"
       ? new ResizeObserver(() => {
-          redraw();
+          ink.redraw();
         })
       : null;
   observer?.observe(surface);
-  const viewportObserver =
-    scrollport && typeof ResizeObserver === "function"
-      ? new ResizeObserver(() => {
-          onViewportResize();
-        })
-      : null;
-  viewportObserver?.observe(scrollport);
 
   session.setOnChange(() => {
-    redraw();
+    ink.redraw();
   });
-  applyFit();
+  function resetScroll() {
+    if (scrollport) {
+      scrollport.scrollLeft = 0;
+      scrollport.scrollTop = 0;
+    }
+  }
+
+  viewport.applyFit();
+  resetScroll();
+  ink.redraw();
+  fitButton?.addEventListener?.("click", resetScroll);
+
+  function panBy(dx, dy) {
+    viewport.panBy?.(dx, dy);
+  }
 
   return {
-    redraw,
-    getEraserCursor: eraserCursor,
+    redraw() {
+      ink.redraw();
+    },
+    getEraserCursor() {
+      return null;
+    },
     getZoom() {
-      return zoom;
+      return viewport.getZoom();
     },
     getZoomPercent() {
-      return timesheetViewportZoomPercent(zoom);
+      return viewport.getZoomPercent();
     },
     getOrigin() {
-      return { originX, originY };
+      return viewport.getOrigin();
     },
     panBy,
-    fitViewport: applyFit,
-    isSpaceHeld() {
-      return spaceHeld;
+    fitViewport() {
+      viewport.applyFit();
+      resetScroll();
+      ink.redraw();
     },
     dispose() {
       observer?.disconnect?.();
-      viewportObserver?.disconnect?.();
-      endSpacePan();
-      clearCursor();
-      canvas.classList.toggle?.("is-eraser", false);
-      canvas.classList.toggle?.("is-panning", false);
-      canvas.classList.toggle?.("is-grabbing", false);
-      for (const root of shortcutRoots) {
-        root.removeEventListener?.("keydown", onKeyDown, true);
-        root.removeEventListener?.("keyup", onKeyUp, true);
-      }
-      shortcutHost?.removeEventListener?.("blur", onShortcutHostBlur);
-      scrollport?.removeEventListener?.("wheel", onWheel);
-      fitButton?.removeEventListener?.("click", onFitClick);
-      canvas.removeEventListener("pointerdown", onPointerDown);
-      canvas.removeEventListener("pointermove", onPointerMove);
-      canvas.removeEventListener("pointerup", onPointerUp);
-      canvas.removeEventListener("pointercancel", onPointerCancel);
-      canvas.removeEventListener("lostpointercapture", onPointerCancel);
-      canvas.removeEventListener("pointerleave", onPointerLeave);
+      fitButton?.removeEventListener?.("click", resetScroll);
+      ink.dispose();
+      viewport.dispose();
+      session.setOverlayInProgress?.(false);
+      canvas.classList?.toggle?.("is-eraser", false);
+      canvas.classList?.toggle?.("is-panning", false);
+      canvas.classList?.toggle?.("is-grabbing", false);
+      surface?.classList?.toggle?.("is-panning", false);
+      surface?.classList?.toggle?.("is-grabbing", false);
     },
   };
 }

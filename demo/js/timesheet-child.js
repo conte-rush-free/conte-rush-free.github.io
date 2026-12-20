@@ -1,4 +1,4 @@
-import { createTimesheetEditor } from "./timesheet-editor.js?v=cr638=1";
+import { createTimesheetEditor } from "./timesheet-editor.js?v=p-integrity-1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
 import {
   TIMESHEET_DETACHED_MESSAGE,
   TIMESHEET_DETACHED_ORPHAN_MESSAGE,
@@ -499,9 +499,12 @@ export function createTimesheetChildSession({
     penButton: win.document?.querySelector?.("#timesheet-ink-pen"),
     eraserButton: win.document?.querySelector?.("#timesheet-ink-eraser"),
     undoButton: win.document?.querySelector?.("#timesheet-ink-undo"),
+    redoButton: win.document?.querySelector?.("#timesheet-ink-redo"),
     clearButton: win.document?.querySelector?.("#timesheet-ink-clear"),
     fitButton: win.document?.querySelector?.("#timesheet-ink-fit"),
     zoomLabel: win.document?.querySelector?.("#timesheet-ink-zoom"),
+    zoomOutButton: win.document?.querySelector?.("#timesheet-ink-zoom-out"),
+    zoomInButton: win.document?.querySelector?.("#timesheet-ink-zoom-in"),
     cellNumbersButton: win.document?.querySelector?.("#timesheet-cell-numbers"),
     widthThinButton: win.document?.querySelector?.("#timesheet-ink-width-thin"),
     widthMediumButton: win.document?.querySelector?.("#timesheet-ink-width-medium"),
@@ -545,6 +548,9 @@ export function createTimesheetChildSession({
       },
       onUndo(envelope = {}) {
         commandFromEnvelope("undo", {}, envelope);
+      },
+      onRedo(envelope = {}) {
+        commandFromEnvelope("redo", {}, envelope);
       },
       onClear(envelope = {}) {
         commandFromEnvelope("clear", {}, envelope);

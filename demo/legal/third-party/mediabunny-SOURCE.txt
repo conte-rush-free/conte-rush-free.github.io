@@ -1,0 +1,11 @@
+Mediabunny 1.51.0 source (MPL-2.0 section 3.2)
+
+Executable form in this package:
+  demo/vendor/mediabunny/mediabunny.min.mjs
+
+Corresponding Source Code Form:
+  npm: https://www.npmjs.com/package/mediabunny/v/1.51.0
+  git tag: https://github.com/Vanilagy/mediabunny/tree/v1.51.0
+  tarball (MANIFEST): https://registry.npmjs.org/mediabunny/-/mediabunny-1.51.0.tgz
+
+License text: demo/vendor/mediabunny/LICENSE

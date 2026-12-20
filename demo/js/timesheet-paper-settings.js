@@ -1,5 +1,5 @@
-export const TIMESHEET_PAPER_SETTINGS_KEY = "conte-rush-timesheet-paper-settings";
-export const DEFAULT_TIMESHEET_PAPER_COLOR = "#f4e3b3";
+export const TIMESHEET_PAPER_SETTINGS_KEY = "conte-rush-timesheet-paper-settings-150-682";
+export const DEFAULT_TIMESHEET_PAPER_COLOR = "#87cefa";
 export const TIMESHEET_PAPER_PALETTE_EMPTY_SLOTS = 4;
 
 const HEX6 = /^#?[0-9a-fA-F]{6}$/;

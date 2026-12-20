@@ -8,6 +8,10 @@ import {
   isSpaceKey,
 } from "./drawing-input.js?v=ts-keys-1&cr498=1";
 import {
+  syncDrawingToolButtons,
+  syncSpacePanCursor,
+} from "./drawing-ops.js?v=cr674=1";
+import {
   DRAWING_VIEWPORT_BUTTON_WHEEL_PX,
   DRAWING_VIEWPORT_FIT_CONTAIN,
   DRAWING_VIEWPORT_MAX_ZOOM,
@@ -41,14 +45,20 @@ export function normalizeDrawingPenColor(value) {
   return DRAWING_PEN_COLORS.includes(value) ? value : DRAWING_PEN_COLOR;
 }
 
-export function panelViewportFitZoom(viewportWidth, viewportHeight) {
+export function panelViewportFitZoom(
+  viewportWidth,
+  viewportHeight,
+  contentWidth = DRAWING_WIDTH,
+  contentHeight = DRAWING_HEIGHT,
+  maxFit = DRAWING_VIEWPORT_MAX_FIT,
+) {
   return fitZoom({
-    contentWidth: DRAWING_WIDTH,
-    contentHeight: DRAWING_HEIGHT,
+    contentWidth,
+    contentHeight,
     viewportWidth,
     viewportHeight,
     mode: DRAWING_VIEWPORT_FIT_CONTAIN,
-    maxFit: DRAWING_VIEWPORT_MAX_FIT,
+    maxFit,
   });
 }
 
@@ -56,12 +66,16 @@ export function panelViewportZoomPercent(zoom) {
   return `${Math.round(Number(zoom) * 100)}%`;
 }
 
-export function panelViewportContentSize(zoom) {
+export function panelViewportContentSize(
+  zoom,
+  contentWidth = DRAWING_WIDTH,
+  contentHeight = DRAWING_HEIGHT,
+) {
   const next = Number(zoom);
   const z = Number.isFinite(next) && next > 0 ? next : 1;
   return {
-    width: DRAWING_WIDTH * z,
-    height: DRAWING_HEIGHT * z,
+    width: contentWidth * z,
+    height: contentHeight * z,
   };
 }
 
@@ -92,10 +106,22 @@ export function bindPanelDrawingViewport({
   zoomInButton,
   zoomLabel,
   isOpen = () => true,
+  contentWidth = DRAWING_WIDTH,
+  contentHeight = DRAWING_HEIGHT,
+  maxFit = DRAWING_VIEWPORT_MAX_FIT,
 } = {}) {
   if (!stage || !stack?.style) {
+    let originX = 0;
+    let originY = 0;
     return {
       applyFit() {},
+      applyStepZoom() {
+        return false;
+      },
+      panBy(dx, dy) {
+        originX += Number(dx) || 0;
+        originY += Number(dy) || 0;
+      },
       getZoom() {
         return 1;
       },
@@ -103,7 +129,7 @@ export function bindPanelDrawingViewport({
         return panelViewportZoomPercent(1);
       },
       getOrigin() {
-        return { originX: 0, originY: 0 };
+        return { originX, originY };
       },
       dispose() {},
     };
@@ -115,7 +141,7 @@ export function bindPanelDrawingViewport({
   let originY = 0;
 
   function applyLayout() {
-    const size = panelViewportContentSize(zoom);
+    const size = panelViewportContentSize(zoom, contentWidth, contentHeight);
     stack.style.width = `${size.width}px`;
     stack.style.height = `${size.height}px`;
     stack.style.maxWidth = "none";
@@ -123,8 +149,8 @@ export function bindPanelDrawingViewport({
     const laidOut = originToLayout({
       originX,
       originY,
-      contentWidth: DRAWING_WIDTH,
-      contentHeight: DRAWING_HEIGHT,
+      contentWidth,
+      contentHeight,
       viewportWidth: metrics.viewportWidth,
       viewportHeight: metrics.viewportHeight,
       zoom,
@@ -140,10 +166,16 @@ export function bindPanelDrawingViewport({
   function applyFit() {
     userZoomed = false;
     const metrics = panelStageMetrics(stage);
-    zoom = panelViewportFitZoom(metrics.viewportWidth, metrics.viewportHeight);
+    zoom = panelViewportFitZoom(
+      metrics.viewportWidth,
+      metrics.viewportHeight,
+      contentWidth,
+      contentHeight,
+      maxFit,
+    );
     const fitted = fitOrigin({
-      contentWidth: DRAWING_WIDTH,
-      contentHeight: DRAWING_HEIGHT,
+      contentWidth,
+      contentHeight,
       viewportWidth: metrics.viewportWidth,
       viewportHeight: metrics.viewportHeight,
       zoom,
@@ -162,6 +194,9 @@ export function bindPanelDrawingViewport({
     const minZoom = panelViewportFitZoom(
       metrics.viewportWidth,
       metrics.viewportHeight,
+      contentWidth,
+      contentHeight,
+      maxFit,
     );
     const clamped = clampZoom(next, minZoom, DRAWING_VIEWPORT_MAX_ZOOM);
     userZoomed = true;
@@ -179,8 +214,8 @@ export function bindPanelDrawingViewport({
       pointerY,
       oldZoom,
       newZoom: clamped,
-      contentWidth: DRAWING_WIDTH,
-      contentHeight: DRAWING_HEIGHT,
+      contentWidth,
+      contentHeight,
       viewportWidth: metrics.viewportWidth,
       viewportHeight: metrics.viewportHeight,
     });
@@ -204,7 +239,13 @@ export function bindPanelDrawingViewport({
       zoom,
       deltaY: event.deltaY,
       deltaMode: event.deltaMode,
-      minZoom: panelViewportFitZoom(metrics.viewportWidth, metrics.viewportHeight),
+      minZoom: panelViewportFitZoom(
+        metrics.viewportWidth,
+        metrics.viewportHeight,
+        contentWidth,
+        contentHeight,
+        maxFit,
+      ),
       maxZoom: DRAWING_VIEWPORT_MAX_ZOOM,
     });
     const rect = stage.getBoundingClientRect?.() ?? { left: 0, top: 0 };
@@ -224,7 +265,13 @@ export function bindPanelDrawingViewport({
       zoom,
       deltaY: direction < 0 ? DRAWING_VIEWPORT_BUTTON_WHEEL_PX : -DRAWING_VIEWPORT_BUTTON_WHEEL_PX,
       deltaMode: 0,
-      minZoom: panelViewportFitZoom(metrics.viewportWidth, metrics.viewportHeight),
+      minZoom: panelViewportFitZoom(
+        metrics.viewportWidth,
+        metrics.viewportHeight,
+        contentWidth,
+        contentHeight,
+        maxFit,
+      ),
       maxZoom: DRAWING_VIEWPORT_MAX_ZOOM,
     });
     return applyZoomTo(
@@ -254,6 +301,9 @@ export function bindPanelDrawingViewport({
     const fitted = panelViewportFitZoom(
       metrics.viewportWidth,
       metrics.viewportHeight,
+      contentWidth,
+      contentHeight,
+      maxFit,
     );
     if (!userZoomed) {
       applyFit();
@@ -263,8 +313,8 @@ export function bindPanelDrawingViewport({
     const clamped = clampOrigin({
       originX,
       originY,
-      contentWidth: DRAWING_WIDTH,
-      contentHeight: DRAWING_HEIGHT,
+      contentWidth,
+      contentHeight,
       viewportWidth: metrics.viewportWidth,
       viewportHeight: metrics.viewportHeight,
       zoom,
@@ -377,6 +427,444 @@ export function paintStroke(ctx, stroke) {
     compositeOperation:
       stroke.tool === "eraser" ? "destination-out" : "source-over",
   });
+}
+
+export function bindDrawingInkInteraction({
+  canvas,
+  stage,
+  viewport,
+  getCtx,
+  penButton,
+  eraserButton,
+  sizeButtons = [],
+  undoButton,
+  redoButton,
+  clearButton,
+  isActive = () => true,
+  ownsKeyboard = () => true,
+  cursorElements = [],
+  getStrokeSize = () => 10,
+  getStrokeColor = () => DRAWING_PEN_COLOR,
+  getTool = null,
+  replay,
+  onStrokeCommit,
+  onUndo,
+  onRedo,
+  onClear,
+  onToolChange,
+  onSizeChange,
+  onInProgressChange,
+  allowRedo = true,
+  persistHistoryAlways = false,
+  manageHistoryButtons = true,
+} = {}) {
+  if (!canvas) {
+    return {
+      redraw() {},
+      dispose() {},
+      hasActiveStroke() {
+        return false;
+      },
+    };
+  }
+
+  let tool = "pen";
+  let sizeToken = sizeButtons.find((item) => item?.pressed)?.value ?? sizeButtons[1]?.value ?? sizeButtons[0]?.value;
+  let commands = [];
+  let redoCommands = [];
+  let activeStroke = null;
+  let activePointerId = null;
+  let spaceHeld = false;
+  let panPointerId = null;
+  let panLast = null;
+
+  function ctx() {
+    return getCtx?.() ?? canvas.getContext?.("2d") ?? null;
+  }
+
+  function setPanCursor() {
+    const dragging = panPointerId !== null;
+    syncSpacePanCursor({
+      elements: cursorElements.length > 0 ? cursorElements : [stage, canvas],
+      spaceHeld,
+      dragging,
+    });
+    if (canvas.style) {
+      canvas.style.cursor = "";
+    }
+  }
+
+  function isPanning() {
+    return spaceHeld || panPointerId !== null;
+  }
+
+  function updateButtons() {
+    if (manageHistoryButtons && undoButton) {
+      undoButton.disabled = commands.length === 0;
+    }
+    if (manageHistoryButtons && redoButton) {
+      redoButton.disabled = redoCommands.length === 0;
+    }
+    syncDrawingToolButtons({ penButton, eraserButton, tool });
+    for (const item of sizeButtons) {
+      item?.button?.setAttribute?.(
+        "aria-pressed",
+        item.value === sizeToken ? "true" : "false",
+      );
+    }
+  }
+
+  function paintReplay() {
+    const drawingCtx = ctx();
+    if (!drawingCtx) {
+      return;
+    }
+    replay?.(drawingCtx, {
+      commands,
+      activeStroke,
+    });
+    updateButtons();
+  }
+
+  function commitCommand(command) {
+    commands.push(command);
+    redoCommands = [];
+    onStrokeCommit?.(command);
+    updateButtons();
+  }
+
+  function undoStroke() {
+    if (activeStroke) {
+      return;
+    }
+    if (commands.length === 0) {
+      if (persistHistoryAlways) {
+        onUndo?.();
+        paintReplay();
+      }
+      return;
+    }
+    redoCommands.push(commands.pop());
+    onUndo?.();
+    paintReplay();
+  }
+
+  function redoStroke() {
+    if (!allowRedo || activeStroke) {
+      return;
+    }
+    if (redoCommands.length === 0) {
+      if (persistHistoryAlways) {
+        onRedo?.();
+        paintReplay();
+      }
+      return;
+    }
+    const command = redoCommands.pop();
+    commands.push(command);
+    onRedo?.();
+    paintReplay();
+  }
+
+  function clearAll() {
+    if (activeStroke) {
+      return;
+    }
+    commands.push({ type: "clear" });
+    redoCommands = [];
+    onClear?.();
+    paintReplay();
+  }
+
+  function capturePanTarget(event) {
+    const target = stage?.contains?.(event.target) ? stage : canvas;
+    try {
+      target.setPointerCapture?.(event.pointerId);
+    } catch {
+      try {
+        canvas.setPointerCapture?.(event.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function releasePanTarget(event) {
+    for (const node of [stage, canvas]) {
+      try {
+        if (node?.hasPointerCapture?.(event.pointerId)) {
+          node.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function startPan(event) {
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    capturePanTarget(event);
+    panPointerId = event.pointerId;
+    panLast = { x: event.clientX, y: event.clientY };
+    setPanCursor();
+  }
+
+  function movePan(event) {
+    if (panPointerId === null || event.pointerId !== panPointerId || !panLast) {
+      return false;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    const dx = event.clientX - panLast.x;
+    const dy = event.clientY - panLast.y;
+    panLast = { x: event.clientX, y: event.clientY };
+    viewport?.panBy?.(dx, dy);
+    return true;
+  }
+
+  function endPan(event) {
+    if (panPointerId === null || (event && event.pointerId !== panPointerId)) {
+      return false;
+    }
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    releasePanTarget(event);
+    panPointerId = null;
+    panLast = null;
+    setPanCursor();
+    return true;
+  }
+
+  function onInkStagePointerDown(event) {
+    if (!isActive() || !spaceHeld || event.button !== 0 || activeStroke || panPointerId !== null) {
+      return;
+    }
+    startPan(event);
+  }
+
+  function onInkPointerDown(event) {
+    if (!isActive() || event.button !== 0 || activeStroke || panPointerId !== null) {
+      return;
+    }
+    if (spaceHeld) {
+      startPan(event);
+      return;
+    }
+    event.preventDefault?.();
+    canvas.setPointerCapture?.(event.pointerId);
+    activePointerId = event.pointerId;
+    const point = pointFromPointer(event, canvas);
+    const activeTool = getTool?.() ?? tool;
+    activeStroke = {
+      type: "stroke",
+      tool: activeTool,
+      size: getStrokeSize(activeTool, sizeToken),
+      color: activeTool === "pen" ? getStrokeColor() : undefined,
+      sizeToken,
+      points: [point],
+    };
+    const drawingCtx = ctx();
+    if (drawingCtx) {
+      paintStroke(drawingCtx, activeStroke);
+    }
+    onInProgressChange?.(true);
+  }
+
+  function onInkPointerMove(event) {
+    if (movePan(event)) {
+      return;
+    }
+    if (!activeStroke || event.pointerId !== activePointerId) {
+      return;
+    }
+    event.preventDefault?.();
+    const point = pointFromPointer(event, canvas);
+    const last = activeStroke.points[activeStroke.points.length - 1];
+    activeStroke.points.push(point);
+    const drawingCtx = ctx();
+    if (drawingCtx) {
+      paintStroke(drawingCtx, {
+        ...activeStroke,
+        points: [last, point],
+      });
+    }
+  }
+
+  function onInkPointerUp(event) {
+    if (endPan(event)) {
+      return;
+    }
+    if (!activeStroke || event.pointerId !== activePointerId) {
+      return;
+    }
+    event.preventDefault?.();
+    try {
+      canvas.releasePointerCapture?.(event.pointerId);
+    } catch {
+      // ignore
+    }
+    const stroke = activeStroke;
+    activeStroke = null;
+    activePointerId = null;
+    onInProgressChange?.(false);
+    if (Array.isArray(stroke.points) && stroke.points.length > 0) {
+      commitCommand(stroke);
+    }
+    paintReplay();
+  }
+
+  function beginInkSpacePan(event) {
+    if (isEditableDrawingTarget(event.target)) {
+      return false;
+    }
+    event.preventDefault?.();
+    event.stopPropagation?.();
+    if (!spaceHeld) {
+      spaceHeld = true;
+      setPanCursor();
+    }
+    return true;
+  }
+
+  function endInkSpacePan() {
+    if (!spaceHeld && panPointerId === null) {
+      return;
+    }
+    spaceHeld = false;
+    panPointerId = null;
+    panLast = null;
+    setPanCursor();
+  }
+
+  function onInkKeyDown(event) {
+    if (!isActive() || !ownsKeyboard()) {
+      return;
+    }
+    if (isSpaceKey(event)) {
+      beginInkSpacePan(event);
+      return;
+    }
+    if (isPanning()) {
+      return;
+    }
+    dispatchDrawingShortcut(
+      event,
+      {
+        onPen() {
+          tool = "pen";
+          onToolChange?.(tool);
+          updateButtons();
+        },
+        onEraser() {
+          tool = "eraser";
+          onToolChange?.(tool);
+          updateButtons();
+        },
+        onSize(index) {
+          const next = sizeButtons[index]?.value;
+          if (next != null) {
+            sizeToken = next;
+            onSizeChange?.(sizeToken);
+            updateButtons();
+          }
+        },
+        onUndo() {
+          undoStroke();
+        },
+        onRedo() {
+          redoStroke();
+        },
+        onSpace() {},
+      },
+      { allowRedo },
+    );
+  }
+
+  function onInkKeyUp(event) {
+    if (!isSpaceKey(event)) {
+      return;
+    }
+    if (isEditableDrawingTarget(event.target)) {
+      return;
+    }
+    if (!ownsKeyboard() && !spaceHeld) {
+      return;
+    }
+    event.preventDefault?.();
+    endInkSpacePan();
+  }
+
+  const shortcutHost = canvas.ownerDocument?.defaultView ?? null;
+  stage?.addEventListener?.("pointerdown", onInkStagePointerDown, true);
+  stage?.addEventListener?.("pointermove", onInkPointerMove, true);
+  stage?.addEventListener?.("pointerup", onInkPointerUp, true);
+  stage?.addEventListener?.("pointercancel", onInkPointerUp, true);
+  canvas.addEventListener("pointerdown", onInkPointerDown);
+  canvas.addEventListener("pointermove", onInkPointerMove);
+  canvas.addEventListener("pointerup", onInkPointerUp);
+  canvas.addEventListener("pointercancel", onInkPointerUp);
+  shortcutHost?.addEventListener?.("keydown", onInkKeyDown, true);
+  shortcutHost?.addEventListener?.("keyup", onInkKeyUp, true);
+  shortcutHost?.addEventListener?.("blur", endInkSpacePan);
+
+  penButton?.addEventListener?.("click", () => {
+    tool = "pen";
+    onToolChange?.(tool);
+    updateButtons();
+  });
+  eraserButton?.addEventListener?.("click", () => {
+    tool = "eraser";
+    onToolChange?.(tool);
+    updateButtons();
+  });
+  for (const item of sizeButtons) {
+    item?.button?.addEventListener?.("click", () => {
+      sizeToken = item.value;
+      onSizeChange?.(sizeToken);
+      updateButtons();
+    });
+  }
+  undoButton?.addEventListener?.("click", () => {
+    undoStroke();
+  });
+  redoButton?.addEventListener?.("click", () => {
+    redoStroke();
+  });
+  clearButton?.addEventListener?.("click", () => {
+    clearAll();
+  });
+
+  updateButtons();
+  paintReplay();
+
+  return {
+    redraw: paintReplay,
+    hasActiveStroke() {
+      return Boolean(activeStroke);
+    },
+    resetHistory() {
+      commands = [];
+      redoCommands = [];
+      activeStroke = null;
+      activePointerId = null;
+      updateButtons();
+    },
+    dispose() {
+      endInkSpacePan();
+      stage?.removeEventListener?.("pointerdown", onInkStagePointerDown, true);
+      stage?.removeEventListener?.("pointermove", onInkPointerMove, true);
+      stage?.removeEventListener?.("pointerup", onInkPointerUp, true);
+      stage?.removeEventListener?.("pointercancel", onInkPointerUp, true);
+      canvas.removeEventListener("pointerdown", onInkPointerDown);
+      canvas.removeEventListener("pointermove", onInkPointerMove);
+      canvas.removeEventListener("pointerup", onInkPointerUp);
+      canvas.removeEventListener("pointercancel", onInkPointerUp);
+      shortcutHost?.removeEventListener?.("keydown", onInkKeyDown, true);
+      shortcutHost?.removeEventListener?.("keyup", onInkKeyUp, true);
+      shortcutHost?.removeEventListener?.("blur", endInkSpacePan);
+    },
+  };
 }
 
 function disposeImage(image) {
@@ -629,11 +1117,11 @@ export function createDrawingEditor() {
 
   function setPanCursor() {
     const dragging = panPointerId !== null;
-    const hovering = spaceHeld && !dragging;
-    stageEl.classList.toggle("is-panning", hovering);
-    stageEl.classList.toggle("is-grabbing", dragging);
-    drawingCanvas.classList.toggle("is-panning", hovering);
-    drawingCanvas.classList.toggle("is-grabbing", dragging);
+    syncSpacePanCursor({
+      elements: [stageEl, drawingCanvas],
+      spaceHeld,
+      dragging,
+    });
     drawingCanvas.style.cursor = "";
   }
 
@@ -952,11 +1440,7 @@ export function createDrawingEditor() {
   function updateEditorButtons() {
     undoButton.disabled = commands.length === 0;
     redoButton.disabled = redoCommands.length === 0;
-    penButton.setAttribute("aria-pressed", tool === "pen" ? "true" : "false");
-    eraserButton.setAttribute(
-      "aria-pressed",
-      tool === "eraser" ? "true" : "false",
-    );
+    syncDrawingToolButtons({ penButton, eraserButton, tool });
     for (const button of sizeButtons) {
       button.setAttribute(
         "aria-pressed",

@@ -1,8 +1,9 @@
+import { timesheetSnapshotKeepsDrawingLayer } from "./drawing-ops.js?v=cr674=1";
 import { paintTimesheetOnto } from "./timesheet-renderer.js?v=ts-ink-1";
 import {
   paintTimesheetSheetPaper,
   syncTimesheetSheetNav,
-} from "./timesheet-sheet-modal.js?v=cr638=1";
+} from "./timesheet-sheet-modal.js?v=p-integrity-1";
 import {
   TIMESHEET_INK_ERASER_SIZE_LARGE,
   TIMESHEET_INK_ERASER_SIZE_SMALL,
@@ -17,7 +18,7 @@ import {
   createTimesheetHandwritingSession,
   normalizeTimesheetEraserSize,
   normalizeTimesheetInkWidth,
-} from "./timesheet-handwriting.js?v=cr638=1";
+} from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
 import {
   bindTimesheetPaperColorControls,
   getTimesheetPaperColor,
@@ -128,6 +129,7 @@ export function createTimesheetEditor({
     penButton,
     eraserButton,
     undoButton,
+    redoButton,
     clearButton,
     widthThinButton,
     widthMediumButton,
@@ -146,6 +148,8 @@ export function createTimesheetEditor({
     paperPaletteEl,
     fitButton,
     zoomLabel,
+    zoomOutButton,
+    zoomInButton,
     cellNumbersButton,
     scrollport,
   } = elements;
@@ -169,6 +173,7 @@ export function createTimesheetEditor({
       (name === "onStrokeComplete" ||
         name === "onErase" ||
         name === "onUndo" ||
+        name === "onRedo" ||
         name === "onClear" ||
         name === "onConfirmStale")) {
       return;
@@ -181,6 +186,9 @@ export function createTimesheetEditor({
   const rawPointerUp = session.handlePointerUp.bind(session);
   const rawPointerCancel = session.handlePointerCancel.bind(session);
   const rawUndo = session.undo.bind(session);
+  const rawRedo = session.redo.bind(session);
+  const rawCommitErasePath = session.commitErasePath.bind(session);
+  const rawCommitPenStroke = session.commitPenStroke.bind(session);
   const rawClear = session.clear.bind(session);
   const rawSetTool = session.setTool.bind(session);
   const rawSetPenWidth = session.setPenWidth.bind(session);
@@ -233,6 +241,26 @@ export function createTimesheetEditor({
     }
     emit("onUndo", commandEnvelope());
     return true;
+  };
+  session.redo = () => {
+    if (current.readOnly) {
+      return false;
+    }
+    emit("onRedo", commandEnvelope());
+    return true;
+  };
+  session.commitErasePath = (path, size) => {
+    if (current.readOnly) {
+      return false;
+    }
+    rememberEraseGesture();
+    return rawCommitErasePath(path, size);
+  };
+  session.commitPenStroke = (stroke) => {
+    if (current.readOnly) {
+      return false;
+    }
+    return rawCommitPenStroke(stroke);
   };
   session.clear = () => {
     if (current.readOnly) {
@@ -315,9 +343,12 @@ export function createTimesheetEditor({
       null,
     fitButton,
     zoomLabel,
+    zoomOutButton,
+    zoomInButton,
     penButton,
     eraserButton,
     undoButton,
+    redoButton,
     clearButton,
     widthButtons: [
       { width: TIMESHEET_INK_WIDTH_THIN, button: widthThinButton },
@@ -340,6 +371,10 @@ export function createTimesheetEditor({
     }
     overlay.redraw();
   }
+
+  session.setOnChange(() => {
+    overlay.redraw();
+  });
 
   const unbindPaperColor = bindTimesheetPaperColorControls(
     {
@@ -458,6 +493,7 @@ export function createTimesheetEditor({
       penButton,
       eraserButton,
       undoButton,
+      redoButton,
       clearButton,
       widthThinButton,
       widthMediumButton,
@@ -485,6 +521,7 @@ export function createTimesheetEditor({
     if (shouldReset) {
       resetTransient();
     }
+    const previous = current;
     current = normalizeTimesheetEditorSnapshot({
       ...current,
       ...nextRaw,
@@ -493,6 +530,14 @@ export function createTimesheetEditor({
         ...(nextRaw?.exportState ?? {}),
       },
     });
+    const localStrokes = session.committedStrokes?.() ?? [];
+    const toolRefreshKeepsInk = timesheetSnapshotKeepsDrawingLayer(previous, current);
+    const keepInkLayer = toolRefreshKeepsInk;
+    if (toolRefreshKeepsInk && current.strokes.length === 0 && localStrokes.length > 0) {
+      current = { ...current, strokes: localStrokes };
+    } else if (toolRefreshKeepsInk && localStrokes.length > 0) {
+      current = { ...current, strokes: localStrokes };
+    }
     syncCutSelector();
     if (messageEl) {
       messageEl.textContent = current.message;
@@ -510,12 +555,14 @@ export function createTimesheetEditor({
         current.showCellNumbers !== false ? "true" : "false",
       );
     }
-    if (current.sheetView) {
-      paintTimesheetSheetPaper(paperCanvas, current.sheetView, paint, {
-        showCellNumbers: current.showCellNumbers !== false,
-      });
-    } else {
-      clearPaper(paperCanvas);
+    if (!keepInkLayer) {
+      if (current.sheetView) {
+        paintTimesheetSheetPaper(paperCanvas, current.sheetView, paint, {
+          showCellNumbers: current.showCellNumbers !== false,
+        });
+      } else {
+        clearPaper(paperCanvas);
+      }
     }
     syncTimesheetSheetNav({
       infoEl: sheetInfoEl,
@@ -545,7 +592,7 @@ export function createTimesheetEditor({
     if (current.eraserSize != null) {
       rawSetEraserSize(current.eraserSize);
     }
-    if (current.inkKey) {
+    if (current.inkKey && !keepInkLayer) {
       session.replaceSheet(
         current.inkKey,
         current.strokes,
