@@ -1,5 +1,5 @@
 import { FRAMES_PER_SECOND } from "./duration.js?v=m9-1";
-import { TIMESHEET_FRAMES_PER_SHEET } from "./timesheet-model.js?v=p8-0";
+import { TIMESHEET_FRAMES_PER_SHEET } from "./timesheet-model.js?v=p8-0&cr721=1&cr745=1";
 import {
   LAYOUT,
   PAGE_HEIGHT_MM,

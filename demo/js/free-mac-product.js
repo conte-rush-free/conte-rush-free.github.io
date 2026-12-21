@@ -6,7 +6,7 @@
 export const FREE_MAC_PRODUCT_FLAG = "__CONTE_RUSH_FREE_MAC_CLEAN";
 export const FREE_MAC_USER_ID = "free-mac-clean-local";
 export const FREE_MAC_DRAFT_DB_NAME = "conte-rush-draft-free-mac-clean";
-export const FREE_MAC_APP_VERSION = "0.1.5";
+export const FREE_MAC_APP_VERSION = "0.1.6";
 
 export function isFreeMacProduct() {
   return true;

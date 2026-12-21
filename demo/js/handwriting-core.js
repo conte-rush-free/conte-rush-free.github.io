@@ -545,10 +545,8 @@ export function renderPolylineStrokes(ctx, strokes, width, height, options = {})
     if (points.length === 0) {
       continue;
     }
-    const lineWidth = Math.max(
-      1,
-      (Number(stroke.width) || (Number.isFinite(defaultWidth) ? defaultWidth : 0)) * w,
-    );
+    const lineWidth =
+      (Number(stroke.width) || (Number.isFinite(defaultWidth) ? defaultWidth : 0)) * w;
     strokeSurfacePolyline(
       ctx,
       points.map((point) => ({

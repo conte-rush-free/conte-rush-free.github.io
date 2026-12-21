@@ -18,7 +18,7 @@ import {
   createTimesheetHandwritingSession,
   normalizeTimesheetEraserSize,
   normalizeTimesheetInkWidth,
-} from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+} from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr724=1&cr745=1";
 import {
   bindTimesheetPaperColorControls,
   getTimesheetPaperColor,

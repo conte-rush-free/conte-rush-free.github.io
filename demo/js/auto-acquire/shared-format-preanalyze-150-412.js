@@ -17,7 +17,6 @@ import {
   mergeNumberRead,
   planCTimeSlot,
   recognizePlanCDurationSlot,
-  searchCutOneNumberOcr,
   skippedCutNumberRead,
 } from "./shared-format-ocr-150-413.js";
 import { resolveAdoptedStarts } from "./shared-format-assemble-150-412.js";
@@ -337,41 +336,23 @@ export async function preanalyzeSharedFormat({
     panels,
   }).starts;
   const ocrStarted = performance.now();
-  const cutOneSearch = await searchCutOneNumberOcr({
-    starts: adoptedForOcr,
-    captures: numberCaptures,
-    recognize: recognizeCutNumber,
-    cache: cutNumberCache,
-    cacheContext: cutNumberCacheContext,
-    onProgress: onOcrProgress,
-    totalPages: pages.length,
-  });
-  const ocrFinishMs = performance.now() - ocrStarted;
-  const ranSet = new Set(cutOneSearch.ranPositions ?? []);
   const resolvedNumbers = numberReads.map((pending) => {
-    if (pending?.reason === "unique" && !ranSet.has(pending.userPosition)) {
-      const pageNumber = Number(pending.pageNumber);
-      let why = "cut-1-search-not-run";
-      if (Number.isFinite(pageNumber) && pageNumber > cutOneSearch.pageLimit) why = "beyond-cut-1-search-pages";
-      else if (cutOneSearch.stoppedAt) why = "after-cut-1-found";
-      else why = "not-in-cut-1-search";
+    if (pending?.reason === "unique") {
       return skippedCutNumberRead({
         pageNumber: pending.pageNumber,
         slot: pending.slot,
         userPosition: pending.userPosition,
         region: pending.region,
-        why,
+        why: "cut-1-search-abolished",
       });
     }
-    return mergeNumberRead(
-      pending,
-      cutOneSearch.ocrReads.get(pending.userPosition) ?? null,
-    );
+    return mergeNumberRead(pending, null);
   });
   let browserRecognize = null;
   if (typeof invokeTimeOcr !== "function" && typeof recognizeCutNumber === "function") {
     browserRecognize = await recognizeCutNumber();
   }
+  const ocrFinishMs = performance.now() - ocrStarted;
   for (const slot of timeSlots) {
     slot.durationRead = await recognizePlanCDurationSlot(slot, invokeTimeOcr, {
       recognize: browserRecognize,
@@ -397,18 +378,18 @@ export async function preanalyzeSharedFormat({
     timeSlots: timeSlots.map(dropTimeCaptures),
     numberReads: resolvedNumbers,
     ocr: {
-      cutNumber: typeof recognizeCutNumber === "function",
+      cutNumber: false,
       duration: typeof invokeTimeOcr === "function" || typeof recognizeCutNumber === "function",
-      numberCaptures: cutOneSearch.ran,
+      numberCaptures: 0,
       capturedCandidates: numberCaptures.length,
       skippedUnique: resolvedNumbers.filter((row) => row.ocrSkipped === true).length,
       adoptedStarts: adoptedForOcr.length,
       cutOneSearch: {
-        ran: cutOneSearch.ran,
-        searchedStarts: cutOneSearch.searchedStarts,
-        pageLimit: cutOneSearch.pageLimit,
-        stoppedAt: cutOneSearch.stoppedAt,
-        stopReason: cutOneSearch.stopReason,
+        ran: 0,
+        searchedStarts: 0,
+        pageLimit: 0,
+        stoppedAt: null,
+        stopReason: "cut-1-search-abolished",
       },
       timeSlots: timeSlots.length,
       timeImageCopy: copyOcrImages,

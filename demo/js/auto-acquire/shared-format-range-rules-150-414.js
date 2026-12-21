@@ -1,7 +1,7 @@
 /**
  * 150.414 range rules on pre-analysis.
  * Basic ranges come from start marks. Duration presence may shorten the end.
- * Cut 1 OCR may withhold earlier starts from registration.
+ * Cut 1 OCR does not withhold earlier starts or release their panels.
  */
 
 function pdfOrder(left, right) {
@@ -172,18 +172,14 @@ export function applyRangeRules({
   });
   const keptByStart = new Map(durationTrims.map((row) => [row.startKey, new Set(row.panelIds)]));
   const released = new Set(durationTrims.flatMap((row) => row.releasedPanelIds ?? []));
-  const cutOne = identifyCutOne({ starts, numberReads });
-  const withheldBefore = new Set(cutOne.withheldKeys ?? []);
+  const cutOne = {
+    identified: false,
+    pending: true,
+    reason: "cut-1-judgment-abolished",
+    cutOneKey: null,
+    withheldKeys: [],
+  };
   const nextAssignments = assignments.map((row) => {
-    if (withheldBefore.has(row.cutKey)) {
-      return {
-        ...row,
-        cutKey: null,
-        assigned: false,
-        membershipClass: "before-cut-1",
-        withheldBeforeCutOne: true,
-      };
-    }
     if (released.has(row.panelId) && row.assigned) {
       return {
         ...row,
@@ -205,18 +201,16 @@ export function applyRangeRules({
     }
     return row;
   });
-  const nextCuts = cuts
-    .filter((cut) => !withheldBefore.has(cut.startKey))
-    .map((cut) => ({
-      ...cut,
-      panelIds: [...(keptByStart.get(cut.startKey) ?? cut.panelIds ?? [])],
-      panelCount: (keptByStart.get(cut.startKey) ?? cut.panelIds ?? []).length,
-    }));
+  const nextCuts = cuts.map((cut) => ({
+    ...cut,
+    panelIds: [...(keptByStart.get(cut.startKey) ?? cut.panelIds ?? [])],
+    panelCount: (keptByStart.get(cut.startKey) ?? cut.panelIds ?? []).length,
+  }));
   return {
     cuts: nextCuts,
     assignments: nextAssignments,
     durationTrims,
     cutOne,
-    withheldBeforeCutOne: (starts ?? []).filter((start) => withheldBefore.has(start.key)),
+    withheldBeforeCutOne: [],
   };
 }

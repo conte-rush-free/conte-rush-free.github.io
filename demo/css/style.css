@@ -3938,13 +3938,19 @@ body.drawing-editor-open {
 }
 
 .drawing-editor-paper,
-.drawing-editor-reference {
+.drawing-editor-reference,
+.drawing-editor-cursor {
   pointer-events: none;
 }
 
 .drawing-editor-layer {
   touch-action: none;
   cursor: crosshair;
+}
+
+.drawing-editor-layer.is-eraser,
+.drawing-editor-cursor.is-eraser {
+  cursor: none;
 }
 
 .drawing-editor-stage.is-panning,

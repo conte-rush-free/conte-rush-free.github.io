@@ -4,7 +4,7 @@
  * Does not start paid Gate, license, persist, restore, or the Mac updater.
  */
 
-import { applyFreeMacProductDefaults } from "./free-mac-product.js?v=cr507=1&cr681=1&cr682=1&cr683=1&cr719=1";
+import { applyFreeMacProductDefaults } from "./free-mac-product.js?v=cr507=1&cr681=1&cr682=1&cr683=1&cr719=1&cr745=1";
 import {
   PERMISSION_SOURCE,
   bindProductionPermissions,
@@ -12,8 +12,8 @@ import {
 import {
   startIsolatedDemoSession,
   syncProductionPermissionUi,
-} from "./app.js?v=cr681=1&cr682=1&cr683=1&cr710=1&cr719=1";
-import { bindFreeMacAppMenu } from "./free-mac-app-menu.js?v=cr681=1&cr682=1&cr683=1&cr719=1";
+} from "./app.js?v=cr681=1&cr682=1&cr683=1&cr710=1&cr719=1&cr745=1";
+import { bindFreeMacAppMenu } from "./free-mac-app-menu.js?v=cr681=1&cr682=1&cr683=1&cr719=1&cr745=1";
 
 globalThis.__CONTE_RUSH_WEB_DEMO = true;
 applyFreeMacProductDefaults();

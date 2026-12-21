@@ -7,14 +7,14 @@ import {
   EXPORT_WIDTH,
   createExportImageCache,
   motionMaxScaleForPanel,
-} from "./export-image-cache.js?v=p10-0";
+} from "./export-image-cache.js?v=p10-0&cr721=1";
 import {
   EXPORT_PHASE,
   EXPORT_PROGRESS_THROTTLE_MS,
   createProgressThrottle,
   isCancelledSignal,
 } from "./export-job.js?v=p10-0";
-import { poseForResolvedFrame } from "./frame-pose.js?v=p8-0";
+import { poseForResolvedFrame } from "./frame-pose.js?v=p8-0&cr721=1";
 import { renderFrame } from "./frame-renderer.js";
 import {
   cutNumberForPanel,
@@ -139,13 +139,18 @@ function yieldToUi() {
 export function freezeExportMotions(motionSets) {
   return (motionSets ?? []).map((set) => ({
     cutId: set.cutId,
-    motions: (set.motions ?? []).map((motion) => ({
-      panelId: motion.panelId,
-      from: { ...(motion.from ?? {}) },
-      to: { ...(motion.to ?? {}) },
-      preFixFrames: motion.preFixFrames ?? 0,
-      postFixFrames: motion.postFixFrames ?? 0,
-    })),
+    motions: (set.motions ?? []).map((motion) => {
+      const item = {
+        from: { ...(motion.from ?? {}) },
+        to: { ...(motion.to ?? {}) },
+        preFixFrames: motion.preFixFrames ?? 0,
+        postFixFrames: motion.postFixFrames ?? 0,
+      };
+      if (motion.panelId) {
+        item.panelId = motion.panelId;
+      }
+      return item;
+    }),
   }));
 }
 

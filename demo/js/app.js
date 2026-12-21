@@ -7,7 +7,7 @@ import {
   openPdfDocumentFromExisting,
 } from "./pdf-loader.js?v=p-integrity-1&cr254=1";
 import { applyDevHandsOnFlags, isSharedFormatPanelsEnabled, isSharedFormatRangeEnabled, isSimpleSharedFormatAcquireEnabled, isTauriDebugResearchHost } from "./dev-hands-on-255.js?v=cr407=1";
-import { isFreeMacRegistrationAllowed } from "./free-mac-product.js?v=cr510=1";
+import { isFreeMacRegistrationAllowed } from "./free-mac-product.js?v=cr510=1&cr745=1";
 import { isSamePdfReconnect } from "./pdf-session.js";
 import { orderCutsForDisplay, orderCutsForPlayback } from "./cut-order.js?v=cr371=1";
 import { cutListThumbnailPanelId } from "./cut-list-thumb.js?v=cr374=1";
@@ -95,7 +95,7 @@ import {
   panelExportErrorMessage,
   preparePanelExport,
 } from "./panel-export.js?v=p11-0";
-import { createDrawingEditor } from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+import { createDrawingEditor } from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1&cr675=1&cr677=1&cr678=1&cr679=1&cr723=1&cr724=1&cr745=1";
 import { decodeUploadedFile } from "./upload-image.js?v=p11-0";
 import {
   createTimelineStore,
@@ -109,7 +109,7 @@ import {
   parseHoldFrames,
 } from "./timeline-repeat.js?v=fw-1";
 import { renderFrame, rushCanvasPixelSize } from "./frame-renderer.js";
-import { createMotionEditor } from "./motion-editor.js?v=p-exp-2";
+import { createMotionEditor } from "./motion-editor.js?v=p-exp-2&cr721=1&cr745=1";
 import {
   canSampleMotion,
   createMotionStore,
@@ -118,8 +118,8 @@ import {
   motionLabel,
   motionsEqual,
   validateMotionWindowForRanges,
-} from "./motion-store.js?v=fw-1";
-import { poseForResolvedFrame } from "./frame-pose.js?v=p8-0";
+} from "./motion-store.js?v=fw-1&cr721=1&cr745=1";
+import { poseForResolvedFrame } from "./frame-pose.js?v=p8-0&cr721=1&cr745=1";
 import {
   ExportError,
   checkExportSupport,
@@ -129,7 +129,7 @@ import {
   freezeExportMotions,
   mp4CutExportFolderName,
   uniqueOccupiedName,
-} from "./mp4-exporter.js?v=p-mp4-cut-1";
+} from "./mp4-exporter.js?v=p-mp4-cut-1&cr721=1&cr745=1";
 import {
   createStoredZipBuilder,
   exportCutsZipFileName,
@@ -159,7 +159,7 @@ import {
 import {
   buildSheetView,
   panelNumberMap,
-} from "./timesheet-model.js?v=p8-0";
+} from "./timesheet-model.js?v=p8-0&cr721=1&cr745=1";
 import { paintTimesheetOnto } from "./timesheet-renderer.js?v=ts-ink-1";
 import {
   createTimesheetSheetModal,
@@ -168,8 +168,8 @@ import {
 import {
   parseTimesheetHandwritingKey,
   timesheetHandwritingKey,
-} from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
-import { createTimesheetEditor } from "./timesheet-editor.js?v=p-integrity-1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+} from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr724=1&cr745=1";
+import { createTimesheetEditor } from "./timesheet-editor.js?v=p-integrity-1&cr675=1&cr677=1&cr678=1&cr679=1&cr721=1&cr724=1&cr745=1";
 import {
   getTimesheetPaperColor,
   subscribeTimesheetPaperColor,
@@ -4120,7 +4120,7 @@ async function handleAutoAcquirePanels() {
           withPage: readAcquirePage,
         });
         if (isSimpleSharedFormatAcquireEnabled()) {
-            const { runRecomposedSharedFormatAcquire } = await import("./auto-acquire/shared-format-recompose-150-408.js?v=cr408=1&cr411=1&cr412=1&cr413=1&cr414=1&cr416=1&cr419=1&cr422=1&cr423=1&cr714=1&cr719=1");
+            const { runRecomposedSharedFormatAcquire } = await import("./auto-acquire/shared-format-recompose-150-408.js?v=cr408=1&cr411=1&cr412=1&cr413=1&cr414=1&cr416=1&cr419=1&cr422=1&cr423=1&cr714=1&cr719=1&cr725=1&cr745=1");
           const simple = await runRecomposedSharedFormatAcquire({
             pages: resolvedPages,
             tableAnalyses,
@@ -4164,7 +4164,7 @@ async function handleAutoAcquirePanels() {
             drafts = simple.drafts;
             sharedFormatRangeApplied = false;
             localCutNumberReads = simple.report.numberReads ?? [];
-            const { durationFramesByStartFromTargets } = await import("./auto-acquire/shared-format-ocr-150-413.js?v=cr413=1&cr419=1&cr422=1&cr714=1&cr719=1");
+            const { durationFramesByStartFromTargets } = await import("./auto-acquire/shared-format-ocr-150-413.js?v=cr413=1&cr419=1&cr422=1&cr714=1&cr719=1&cr745=1");
             sharedFormatDurationByStart = durationFramesByStartFromTargets(simple.report.durationTargets);
             if (acquireIsCurrent()) {
               paintAcquireProgress(acquireClock.markRegister(), { force: true });
@@ -5123,6 +5123,7 @@ async function handleEditDrawing(panelId, context = {}) {
       backgroundBlob: media.blob,
       paperBlob: media.paperBlob ?? null,
       inkBlob: media.inkBlob ?? null,
+      legacyInkFromFlattened: panel.source === PANEL_SOURCE_DRAWING,
       onion: resolveOnionOption(panelId, context),
       title: canonical ? "確定Panelを編集" : "手描きPanelを編集",
       async onPersist(payload) {
@@ -7334,6 +7335,19 @@ function commitMotionChange({
     return;
   }
   const cut = cutStore.getById(cutId);
+  if (!cut) {
+    return;
+  }
+  if (!motionStore.isLegacyCut(cutId)) {
+    commitCutMotionChange({
+      cutId,
+      from,
+      to,
+      preFixFrames,
+      postFixFrames,
+    });
+    return;
+  }
   const ranges = motionRangesFor(cut, panelId);
   if (
     ranges.length > 0 &&
@@ -7399,8 +7413,107 @@ function commitMotionChange({
   renderMotionEditor();
 }
 
+function commitCutMotionChange({
+  cutId,
+  from,
+  to,
+  preFixFrames,
+  postFixFrames,
+}) {
+  const cut = cutStore.getById(cutId);
+  if (!cut) {
+    return;
+  }
+  const lastFrame = cut.durationFrames - 1;
+  if (!canSampleMotion(0, lastFrame)) {
+    return;
+  }
+  const previous = motionStore.getCut(cutId);
+  const nextFixes = fixFramesOf({
+    preFixFrames: preFixFrames ?? previous?.preFixFrames,
+    postFixFrames: postFixFrames ?? previous?.postFixFrames,
+  });
+  const next = {
+    from: from ?? previous?.from,
+    to: to ?? previous?.to,
+    preFixFrames: nextFixes.preFixFrames,
+    postFixFrames: nextFixes.postFixFrames,
+  };
+  if (!next.from || !next.to) {
+    return;
+  }
+  if (previous && motionsEqual(previous, next)) {
+    motionFixMessage = "";
+    return;
+  }
+  const windowCheck = validateMotionWindowForRanges(
+    [{ startFrame: 0, lastFrame }],
+    next,
+  );
+  if (!windowCheck.ok) {
+    motionFixMessage = windowCheck.message;
+    motionFixPanelId = null;
+    renderMotionEditor();
+    return;
+  }
+  const result = motionStore.upsertCut(cutId, next);
+  if (!result.ok) {
+    motionFixMessage = result.message;
+    motionFixPanelId = null;
+    renderMotionEditor();
+    return;
+  }
+  motionFixMessage = "";
+  motionFixPanelId = null;
+  const existed = Boolean(previous);
+  history.push({
+    label: existed ? "Motionを変更" : "Motionを作成",
+    undo() {
+      if (existed) {
+        motionStore.upsertCut(cutId, previous);
+      } else {
+        motionStore.removeCut(cutId);
+      }
+      markRushDirty();
+      renderMotionEditor();
+    },
+    redo() {
+      motionStore.upsertCut(cutId, next);
+      markRushDirty();
+      renderMotionEditor();
+    },
+  });
+  markRushDirty();
+  updateHistoryButtons();
+  renderMotionEditor();
+}
+
 function deleteMotion({ cutId, panelId }) {
   if (rejectReadOnlyEdit()) {
+    return;
+  }
+  if (!motionStore.isLegacyCut(cutId)) {
+    const previous = motionStore.getCut(cutId);
+    if (!previous) {
+      return;
+    }
+    motionStore.removeCut(cutId);
+    history.push({
+      label: "Motionを削除",
+      undo() {
+        motionStore.upsertCut(cutId, previous);
+        markRushDirty();
+        renderMotionEditor();
+      },
+      redo() {
+        motionStore.removeCut(cutId);
+        markRushDirty();
+        renderMotionEditor();
+      },
+    });
+    markRushDirty();
+    updateHistoryButtons();
+    renderMotionEditor();
     return;
   }
   const previous = motionStore.get(cutId, panelId);
@@ -7455,13 +7568,33 @@ function renderMotionEditor() {
     motionFixMessage = "";
     motionFixPanelId = null;
   }
+  const legacy = motionStore.isLegacyCut(cut.id);
   const ranges = motionRangesFor(cut, panelId);
-  const range = motionRangeFor(cut, panelId);
-  const motion = panelId ? motionStore.get(cut.id, panelId) : null;
-  const allOneFrame =
-    ranges.length > 0 &&
-    ranges.every((item) => !canSampleMotion(item.startFrame, item.lastFrame));
+  const range = legacy
+    ? motionRangeFor(cut, panelId)
+    : { startFrame: 0, lastFrame: cut.durationFrames - 1, id: null };
+  const motion = legacy
+    ? panelId
+      ? motionStore.get(cut.id, panelId)
+      : null
+    : motionStore.getCut(cut.id);
+  const allOneFrame = legacy
+    ? ranges.length > 0 &&
+      ranges.every((item) => !canSampleMotion(item.startFrame, item.lastFrame))
+    : !canSampleMotion(0, cut.durationFrames - 1);
+  const cutKind = motion
+    ? allOneFrame
+      ? "適用不能"
+      : motionLabel(motion.from, motion.to)
+    : "Motionなし";
   const rows = cut.panelIds.map((id) => {
+    if (!legacy) {
+      return {
+        panelId: id,
+        label: panelLabel(id),
+        kind: cutKind,
+      };
+    }
     const item = motionStore.get(cut.id, id);
     const itemRanges = motionRangesFor(cut, id);
     const itemAllOneFrame =
@@ -7491,9 +7624,13 @@ function renderMotionEditor() {
     blocked = true;
     editable = false;
     statusText = motion
-      ? "表示区間が1フレームのためMotionを適用できません"
-      : "表示区間が1フレームのためMotionを設定できません";
-  } else if (!range) {
+      ? legacy
+        ? "表示区間が1フレームのためMotionを適用できません"
+        : "Cutの尺が1フレームのためMotionを適用できません"
+      : legacy
+        ? "表示区間が1フレームのためMotionを設定できません"
+        : "Cutの尺が1フレームのためMotionを設定できません";
+  } else if (legacy && !range) {
     hintText = "未使用です。配置後の各表示区間にMotionがかかります";
   } else if (motion) {
     const window = deriveMotionWindow(range.startFrame, range.lastFrame, motion);
@@ -7519,6 +7656,9 @@ function renderMotionEditor() {
   } else {
     hintText = "プリセットから作成し、START / END 枠で調整できます";
   }
+  if (legacy) {
+    statusText = statusText || "旧形式のPanel Motionを再生しています";
+  }
 
   const cached = panelId ? cachedPanelPreview(panelId) : null;
 
@@ -7542,6 +7682,7 @@ function renderMotionEditor() {
     rangeStart: range?.startFrame ?? null,
     rangeLast: range?.lastFrame ?? null,
     placementId: range?.id ?? null,
+    cutMotion: !legacy,
   });
 }
 

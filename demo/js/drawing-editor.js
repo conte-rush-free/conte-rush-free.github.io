@@ -1,7 +1,7 @@
 import {
   clientToSurfacePoint,
   strokeSurfacePolyline,
-} from "./handwriting-core.js?v=p-core-1";
+} from "./handwriting-core.js?v=p-core-1&cr723=1&cr724=1";
 import {
   dispatchDrawingShortcut,
   isEditableDrawingTarget,
@@ -38,11 +38,52 @@ export const DRAWING_PEN_COLORS = [
   DRAWING_PEN_COLOR_BLUE,
 ];
 export const DRAWING_PEN_COLOR_LABELS = ["黒", "赤", "青"];
-export const DRAWING_PEN_SIZES = [4, 10, 20];
+export const DRAWING_PEN_SIZES = [1, 2, 5];
+export const DRAWING_ERASER_SIZES = [4, 10, 20];
 export const DRAWING_VIEWPORT_MAX_FIT = 1;
 
 export function normalizeDrawingPenColor(value) {
   return DRAWING_PEN_COLORS.includes(value) ? value : DRAWING_PEN_COLOR;
+}
+
+export function drawingEraserSizeFromPenSize(penSize) {
+  const index = DRAWING_PEN_SIZES.indexOf(Number(penSize));
+  return DRAWING_ERASER_SIZES[index >= 0 ? index : 1];
+}
+
+export function drawingCommandSize(tool, penSize) {
+  return tool === "eraser" ? drawingEraserSizeFromPenSize(penSize) : penSize;
+}
+
+export function resolveDrawingEditorLayers({
+  paperBlob = null,
+  inkBlob = null,
+  backgroundBlob = null,
+  legacyInkFromFlattened = false,
+} = {}) {
+  if (inkBlob) {
+    return {
+      paperBlob: paperBlob || (legacyInkFromFlattened ? null : backgroundBlob),
+      inkBlob,
+      inseparable: false,
+    };
+  }
+  if (legacyInkFromFlattened && backgroundBlob) {
+    return {
+      paperBlob: paperBlob || null,
+      inkBlob: backgroundBlob,
+      inseparable: false,
+    };
+  }
+  return {
+    paperBlob: paperBlob || backgroundBlob,
+    inkBlob: null,
+    inseparable: Boolean(backgroundBlob) && !paperBlob && !legacyInkFromFlattened,
+  };
+}
+
+export function drawingEraserCursorRadius(penSize) {
+  return drawingEraserSizeFromPenSize(penSize) / 2;
 }
 
 export function panelViewportFitZoom(
@@ -477,6 +518,7 @@ export function bindDrawingInkInteraction({
   let spaceHeld = false;
   let panPointerId = null;
   let panLast = null;
+  let lastPointerEvent = null;
 
   function ctx() {
     return getCtx?.() ?? canvas.getContext?.("2d") ?? null;
@@ -492,6 +534,7 @@ export function bindDrawingInkInteraction({
     if (canvas.style) {
       canvas.style.cursor = "";
     }
+    paintReplay();
   }
 
   function isPanning() {
@@ -522,6 +565,9 @@ export function bindDrawingInkInteraction({
     replay?.(drawingCtx, {
       commands,
       activeStroke,
+      pointerEvent: lastPointerEvent,
+      spaceHeld,
+      panning: panPointerId !== null,
     });
     updateButtons();
   }
@@ -664,31 +710,33 @@ export function bindDrawingInkInteraction({
       sizeToken,
       points: [point],
     };
-    const drawingCtx = ctx();
-    if (drawingCtx) {
-      paintStroke(drawingCtx, activeStroke);
-    }
+    lastPointerEvent = event;
+    paintReplay();
     onInProgressChange?.(true);
   }
 
   function onInkPointerMove(event) {
+    lastPointerEvent = event;
     if (movePan(event)) {
+      paintReplay();
       return;
     }
     if (!activeStroke || event.pointerId !== activePointerId) {
+      paintReplay();
       return;
     }
     event.preventDefault?.();
     const point = pointFromPointer(event, canvas);
-    const last = activeStroke.points[activeStroke.points.length - 1];
     activeStroke.points.push(point);
-    const drawingCtx = ctx();
-    if (drawingCtx) {
-      paintStroke(drawingCtx, {
-        ...activeStroke,
-        points: [last, point],
-      });
+    paintReplay();
+  }
+
+  function onInkPointerLeave() {
+    if (activeStroke) {
+      return;
     }
+    lastPointerEvent = null;
+    paintReplay();
   }
 
   function onInkPointerUp(event) {
@@ -707,6 +755,7 @@ export function bindDrawingInkInteraction({
     const stroke = activeStroke;
     activeStroke = null;
     activePointerId = null;
+    lastPointerEvent = event;
     onInProgressChange?.(false);
     if (Array.isArray(stroke.points) && stroke.points.length > 0) {
       commitCommand(stroke);
@@ -755,11 +804,13 @@ export function bindDrawingInkInteraction({
           tool = "pen";
           onToolChange?.(tool);
           updateButtons();
+          paintReplay();
         },
         onEraser() {
           tool = "eraser";
           onToolChange?.(tool);
           updateButtons();
+          paintReplay();
         },
         onSize(index) {
           const next = sizeButtons[index]?.value;
@@ -767,6 +818,7 @@ export function bindDrawingInkInteraction({
             sizeToken = next;
             onSizeChange?.(sizeToken);
             updateButtons();
+            paintReplay();
           }
         },
         onUndo() {
@@ -804,6 +856,7 @@ export function bindDrawingInkInteraction({
   canvas.addEventListener("pointermove", onInkPointerMove);
   canvas.addEventListener("pointerup", onInkPointerUp);
   canvas.addEventListener("pointercancel", onInkPointerUp);
+  canvas.addEventListener("pointerleave", onInkPointerLeave);
   shortcutHost?.addEventListener?.("keydown", onInkKeyDown, true);
   shortcutHost?.addEventListener?.("keyup", onInkKeyUp, true);
   shortcutHost?.addEventListener?.("blur", endInkSpacePan);
@@ -812,17 +865,20 @@ export function bindDrawingInkInteraction({
     tool = "pen";
     onToolChange?.(tool);
     updateButtons();
+    paintReplay();
   });
   eraserButton?.addEventListener?.("click", () => {
     tool = "eraser";
     onToolChange?.(tool);
     updateButtons();
+    paintReplay();
   });
   for (const item of sizeButtons) {
     item?.button?.addEventListener?.("click", () => {
       sizeToken = item.value;
       onSizeChange?.(sizeToken);
       updateButtons();
+      paintReplay();
     });
   }
   undoButton?.addEventListener?.("click", () => {
@@ -860,6 +916,8 @@ export function bindDrawingInkInteraction({
       canvas.removeEventListener("pointermove", onInkPointerMove);
       canvas.removeEventListener("pointerup", onInkPointerUp);
       canvas.removeEventListener("pointercancel", onInkPointerUp);
+      canvas.removeEventListener("pointerleave", onInkPointerLeave);
+      lastPointerEvent = null;
       shortcutHost?.removeEventListener?.("keydown", onInkKeyDown, true);
       shortcutHost?.removeEventListener?.("keyup", onInkKeyUp, true);
       shortcutHost?.removeEventListener?.("blur", endInkSpacePan);
@@ -1016,6 +1074,7 @@ export function createDrawingEditor() {
           <canvas class="drawing-editor-paper" data-role="paper" width="${DRAWING_WIDTH}" height="${DRAWING_HEIGHT}"></canvas>
           <canvas class="drawing-editor-reference" data-role="reference" width="${DRAWING_WIDTH}" height="${DRAWING_HEIGHT}"></canvas>
           <canvas class="drawing-editor-layer" data-role="drawing" width="${DRAWING_WIDTH}" height="${DRAWING_HEIGHT}"></canvas>
+          <canvas class="drawing-editor-cursor" data-role="cursor" width="${DRAWING_WIDTH}" height="${DRAWING_HEIGHT}"></canvas>
         </div>
       </div>
     </div>
@@ -1066,6 +1125,7 @@ export function createDrawingEditor() {
   const paperCanvas = overlay.querySelector('[data-role="paper"]');
   const referenceCanvas = overlay.querySelector('[data-role="reference"]');
   const drawingCanvas = overlay.querySelector('[data-role="drawing"]');
+  const cursorCanvas = overlay.querySelector('[data-role="cursor"]');
   const stageEl = overlay.querySelector(".drawing-editor-stage");
   const stackEl = overlay.querySelector('[data-role="stack"]');
   const fitButton = overlay.querySelector('[data-role="fit"]');
@@ -1076,6 +1136,7 @@ export function createDrawingEditor() {
   const paperCtx = paperCanvas.getContext("2d", { alpha: false });
   const referenceCtx = referenceCanvas.getContext("2d", { alpha: true });
   const drawingCtx = drawingCanvas.getContext("2d", { alpha: true });
+  const cursorCtx = cursorCanvas.getContext("2d", { alpha: true });
   const baselineCanvas = document.createElement("canvas");
   baselineCanvas.width = DRAWING_WIDTH;
   baselineCanvas.height = DRAWING_HEIGHT;
@@ -1091,6 +1152,7 @@ export function createDrawingEditor() {
   let panPointerId = null;
   let panLast = null;
   let savedTool = "pen";
+  let cursorPoint = null;
 
   function noteVisibleEdit() {
     onVisibleEditChange?.();
@@ -1123,6 +1185,7 @@ export function createDrawingEditor() {
       dragging,
     });
     drawingCanvas.style.cursor = "";
+    paintEraserCursor();
   }
 
   function isPanning() {
@@ -1428,6 +1491,26 @@ export function createDrawingEditor() {
     for (const command of commands) {
       applyCommand(drawingCtx, command);
     }
+    paintEraserCursor();
+  }
+
+  function paintEraserCursor() {
+    cursorCtx.clearRect(0, 0, DRAWING_WIDTH, DRAWING_HEIGHT);
+    const eraserActive = tool === "eraser" && !spaceHeld && panPointerId === null;
+    drawingCanvas.classList.toggle("is-eraser", eraserActive);
+    cursorCanvas.classList.toggle("is-eraser", eraserActive);
+    if (!eraserActive || !cursorPoint) {
+      return;
+    }
+    const radius = drawingEraserCursorRadius(size);
+    cursorCtx.save();
+    cursorCtx.beginPath();
+    cursorCtx.arc(cursorPoint.x, cursorPoint.y, radius, 0, Math.PI * 2);
+    cursorCtx.strokeStyle = "rgba(0,0,0,0.85)";
+    cursorCtx.lineWidth = 1;
+    cursorCtx.setLineDash([4, 3]);
+    cursorCtx.stroke();
+    cursorCtx.restore();
   }
 
   function bakeOldest() {
@@ -1489,8 +1572,8 @@ export function createDrawingEditor() {
     if (activeStroke) {
       return;
     }
-    applyCommand(drawingCtx, { type: "clear" });
     commitCommand({ type: "clear" });
+    replay();
   }
 
   function finishClose(result) {
@@ -1656,14 +1739,16 @@ export function createDrawingEditor() {
     drawingCanvas.setPointerCapture(event.pointerId);
     activePointerId = event.pointerId;
     const point = pointFromPointer(event, drawingCanvas);
+    cursorPoint = point;
     activeStroke = {
       type: "stroke",
       tool,
-      size,
+      size: drawingCommandSize(tool, size),
       color: tool === "pen" ? color : undefined,
       points: [point],
     };
     paintStroke(drawingCtx, activeStroke);
+    paintEraserCursor();
     noteVisibleEdit();
   }
 
@@ -1671,17 +1756,28 @@ export function createDrawingEditor() {
     if (movePan(event)) {
       return;
     }
+    const point = pointFromPointer(event, drawingCanvas);
+    cursorPoint = point;
     if (!activeStroke || event.pointerId !== activePointerId) {
+      paintEraserCursor();
       return;
     }
     event.preventDefault();
-    const point = pointFromPointer(event, drawingCanvas);
     const last = activeStroke.points[activeStroke.points.length - 1];
     activeStroke.points.push(point);
     paintStroke(drawingCtx, {
       ...activeStroke,
       points: [last, point],
     });
+    paintEraserCursor();
+  }
+
+  function onPointerLeave() {
+    if (activeStroke) {
+      return;
+    }
+    cursorPoint = null;
+    paintEraserCursor();
   }
 
   function onPointerUp(event) {
@@ -1747,16 +1843,19 @@ export function createDrawingEditor() {
         onPen() {
           tool = "pen";
           updateEditorButtons();
+          paintEraserCursor();
         },
         onEraser() {
           tool = "eraser";
           updateEditorButtons();
+          paintEraserCursor();
         },
         onSize(index) {
           const next = DRAWING_PEN_SIZES[index];
           if (next) {
             size = next;
             updateEditorButtons();
+            paintEraserCursor();
           }
         },
         onUndo() {
@@ -1791,6 +1890,7 @@ export function createDrawingEditor() {
   drawingCanvas.addEventListener("pointermove", onPointerMove);
   drawingCanvas.addEventListener("pointerup", onPointerUp);
   drawingCanvas.addEventListener("pointercancel", onPointerUp);
+  drawingCanvas.addEventListener("pointerleave", onPointerLeave);
   window.addEventListener("keydown", onKeyDown, true);
   window.addEventListener("keyup", onKeyUp, true);
   window.addEventListener("blur", endSpacePan);
@@ -1798,15 +1898,18 @@ export function createDrawingEditor() {
   penButton.addEventListener("click", () => {
     tool = "pen";
     updateEditorButtons();
+    paintEraserCursor();
   });
   eraserButton.addEventListener("click", () => {
     tool = "eraser";
     updateEditorButtons();
+    paintEraserCursor();
   });
   for (const button of sizeButtons) {
     button.addEventListener("click", () => {
       size = Number(button.dataset.size);
       updateEditorButtons();
+      paintEraserCursor();
     });
   }
   for (const button of colorButtons) {
@@ -1851,6 +1954,7 @@ export function createDrawingEditor() {
     backgroundBlob = null,
     paperBlob = null,
     inkBlob = null,
+    legacyInkFromFlattened = false,
     onion = null,
     caption = "",
     title = "",
@@ -1893,16 +1997,21 @@ export function createDrawingEditor() {
       persistFailed = false;
       dirty = false;
       onPersist = typeof persistFn === "function" ? persistFn : null;
-      const paperSource = paperBlob || backgroundBlob;
-      if (paperSource) {
-        const image = await decodeImageBlob(paperSource);
+      const layers = resolveDrawingEditorLayers({
+        paperBlob,
+        inkBlob,
+        backgroundBlob,
+        legacyInkFromFlattened,
+      });
+      if (layers.paperBlob) {
+        const image = await decodeImageBlob(layers.paperBlob);
         paperCtx.drawImage(image, 0, 0, DRAWING_WIDTH, DRAWING_HEIGHT);
         if (typeof image.close === "function") {
           image.close();
         }
       }
-      if (inkBlob) {
-        const inkImage = await decodeImageBlob(inkBlob);
+      if (layers.inkBlob) {
+        const inkImage = await decodeImageBlob(layers.inkBlob);
         baselineCtx.drawImage(inkImage, 0, 0, DRAWING_WIDTH, DRAWING_HEIGHT);
         if (typeof inkImage.close === "function") {
           inkImage.close();
@@ -1913,9 +2022,13 @@ export function createDrawingEditor() {
       titleEl.textContent =
         titleText || (mode === "reedit" ? "手描きPanelを編集" : "手描きPanel");
       const captionText = String(caption ?? "").trim();
+      const inseparableNote = layers.inseparable
+        ? "手書きと下地が分離できないため、以前の描画は消しゴムと全消去の対象にできません。"
+        : "";
+      const shownCaption = [captionText, inseparableNote].filter(Boolean).join(" ");
       captionEl.dataset.userCaption = captionText;
-      captionEl.hidden = !captionText;
-      captionEl.textContent = captionText;
+      captionEl.hidden = !shownCaption;
+      captionEl.textContent = shownCaption;
       updateEditorButtons();
       overlay.hidden = false;
       open = true;

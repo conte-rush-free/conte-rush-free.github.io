@@ -50,11 +50,11 @@ export const RECOMPOSE_CONNECTED = Object.freeze([
     role: "範囲構築と割り当て",
   },
   {
-    name: "createCutNumberOcrSession / extractCutNumberRegion / classifyCutNumberRaw",
-    judges: "共通CUT欄各段の既存番号OCRと丸数字正規化",
-    input: "共通列0のセル矩形と unique crop",
+    name: "skippedCutNumberRead",
+    judges: "Cut 1探索用の番号OCRは実行しない。番号はPDF順の仮番号を使う",
+    input: "採用開始の unique crop 候補",
     sharedCoords: true,
-    role: "事前解析。開始判定には使わない",
+    role: "事前解析。開始判定にも登録除外にも使わない",
   },
   {
     name: "案C TIME矩形 / recognize_time_images / chooseDurationRead",
@@ -64,9 +64,9 @@ export const RECOMPOSE_CONNECTED = Object.freeze([
     role: "事前解析。最終Cut尺にはまだしない",
   },
   {
-    name: "trimRangeByLastDuration / identifyCutOne",
-    judges: "基本範囲内の最後の有効尺で終端。PDF順の最初の正規化1より前は登録しない",
-    input: "事前解析の開始・尺存在・番号OCR",
+    name: "trimRangeByLastDuration",
+    judges: "基本範囲内の最後の有効尺で終端。Cut 1判定では開始も所属も外さない",
+    input: "事前解析の開始・尺存在",
     sharedCoords: true,
     role: "範囲構築。再ラスタしない",
   },

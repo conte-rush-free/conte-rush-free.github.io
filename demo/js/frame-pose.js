@@ -1,5 +1,9 @@
 import { deriveRanges } from "./timeline-store.js?v=p7-2";
-import { resolveMotionAtFrame } from "./motion-store.js?v=p8-0";
+import {
+  cutMotionOf,
+  isLegacyMotionSet,
+  resolveMotionAtFrame,
+} from "./motion-store.js?v=p8-0&cr721=1";
 
 function rangesFromSegment(segment) {
   if (!segment) {
@@ -14,8 +18,12 @@ function rangesFromSegment(segment) {
   );
 }
 
+function findSet(motions, cutId) {
+  return motions?.find((item) => item.cutId === cutId) ?? null;
+}
+
 function findMotion(motions, cutId, panelId) {
-  const set = motions?.find((item) => item.cutId === cutId);
+  const set = findSet(motions, cutId);
   return set?.motions.find((item) => item.panelId === panelId) ?? null;
 }
 
@@ -53,12 +61,31 @@ export function poseForResolvedFrame(snapshot, motions, view) {
   if (!view) {
     return null;
   }
-  const motion = findMotion(motions, view.cutId, view.panelId);
-  if (!motion) {
-    return null;
-  }
   const segment = snapshot?.segments.find((item) => item.cutId === view.cutId);
   if (!segment) {
+    return null;
+  }
+  const set = findSet(motions, view.cutId);
+  const cutMotion = cutMotionOf(set);
+  if (cutMotion) {
+    if (!view.panelId) {
+      return null;
+    }
+    const lastFrame = Number.isInteger(segment.durationFrames)
+      ? segment.durationFrames - 1
+      : null;
+    return resolveMotionAtFrame({
+      motion: cutMotion,
+      localFrame: view.localFrame,
+      startFrame: 0,
+      lastFrame,
+    });
+  }
+  if (set && !isLegacyMotionSet(set)) {
+    return null;
+  }
+  const motion = findMotion(motions, view.cutId, view.panelId);
+  if (!motion) {
     return null;
   }
   const range = rangeForView(rangesFromSegment(segment), view);

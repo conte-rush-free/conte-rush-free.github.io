@@ -2,7 +2,7 @@
  * Free Mac header menu. Version information and the existing updater entry.
  */
 
-import { FREE_MAC_APP_VERSION } from "./free-mac-product.js?v=cr507=1&cr681=1&cr682=1&cr683=1&cr719=1";
+import { FREE_MAC_APP_VERSION } from "./free-mac-product.js?v=cr507=1&cr681=1&cr682=1&cr683=1&cr719=1&cr745=1";
 
 const LICENSE_DOCS = [
   { href: "legal/ocr-third-party.txt", label: "OCR 第三者ライセンス" },

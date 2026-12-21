@@ -1,5 +1,5 @@
 import { orderCutsForPlayback } from "./cut-order.js";
-import { buildTimesheetModel } from "./timesheet-model.js?v=p8-0";
+import { buildTimesheetModel } from "./timesheet-model.js?v=p8-0&cr721=1&cr745=1";
 
 export const TIMESHEET_CUT_STATUS_OK = "✓";
 export const TIMESHEET_CUT_STATUS_REVIEW = "要確認";

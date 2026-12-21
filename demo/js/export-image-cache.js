@@ -26,11 +26,16 @@ export function motionMaxScaleForPanel(motions, panelId) {
     return maxScale;
   }
   for (const set of motions) {
-    const motion = set.motions.find((item) => item.panelId === panelId);
-    if (!motion) {
+    const panelMotion = set.motions.find((item) => item.panelId === panelId);
+    if (panelMotion) {
+      maxScale = Math.max(maxScale, panelMotion.from.scale, panelMotion.to.scale, 1);
       continue;
     }
-    maxScale = Math.max(maxScale, motion.from.scale, motion.to.scale, 1);
+    const cutMotion = set.motions.find((item) => item && !item.panelId);
+    if (!cutMotion) {
+      continue;
+    }
+    maxScale = Math.max(maxScale, cutMotion.from.scale, cutMotion.to.scale, 1);
   }
   return maxScale;
 }

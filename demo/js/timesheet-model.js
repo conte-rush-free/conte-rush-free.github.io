@@ -6,7 +6,7 @@ import {
   canSampleMotion,
   deriveMotionWindow,
   motionLabel,
-} from "./motion-store.js?v=p8-0";
+} from "./motion-store.js?v=p8-0&cr721=1";
 import {
   TIMESHEET_FRAMES_PER_SHEET,
   TIMESHEET_SECONDS_PER_SHEET,
@@ -91,8 +91,12 @@ export function buildTimesheetModel({
   const ranges = deriveRanges(cut, { placements: collapsed });
   const numbers = panelNumberMap(cut.panelIds);
   const motionByPanelId = new Map(
-    (motions ?? []).map((item) => [item.panelId, item]),
+    (motions ?? [])
+      .filter((item) => item?.panelId)
+      .map((item) => [item.panelId, item]),
   );
+  const cutMotion = (motions ?? []).find((item) => item && !item.panelId) ?? null;
+  const legacyMotion = (motions ?? []).some((item) => item?.panelId);
 
   const cellRuns = ranges.map((range) => ({
     panelId: range.panelId,
@@ -102,54 +106,100 @@ export function buildTimesheetModel({
   }));
 
   const cameraRuns = [];
-  for (const range of ranges) {
-    const motion = motionByPanelId.get(range.panelId);
-    if (!motion) {
-      continue;
+  if (cutMotion && !legacyMotion) {
+    const startFrame = 0;
+    const lastFrame = cut.durationFrames - 1;
+    if (
+      canSampleMotion(startFrame, lastFrame) &&
+      canFitMotionWindow(startFrame, lastFrame, cutMotion)
+    ) {
+      const label = motionLabel(cutMotion.from, cutMotion.to);
+      if (label && label !== "静止" && label !== "Motionなし") {
+        const window = deriveMotionWindow(startFrame, lastFrame, cutMotion);
+        const segments = [];
+        if (window.preFixFrames > 0) {
+          segments.push({
+            kind: "fix",
+            label: "FIX",
+            startFrame,
+            lastFrame: window.motionStart - 1,
+          });
+        }
+        segments.push({
+          kind: "motion",
+          label,
+          startFrame: window.motionStart,
+          lastFrame: window.motionLast,
+        });
+        if (window.postFixFrames > 0) {
+          segments.push({
+            kind: "fix",
+            label: "FIX",
+            startFrame: window.motionLast + 1,
+            lastFrame,
+          });
+        }
+        cameraRuns.push({
+          panelId: null,
+          label,
+          startFrame,
+          lastFrame,
+          motionStart: window.motionStart,
+          motionLast: window.motionLast,
+          segments,
+        });
+      }
     }
-    if (!canSampleMotion(range.startFrame, range.lastFrame)) {
-      continue;
-    }
-    const label = motionLabel(motion.from, motion.to);
-    if (!label || label === "静止" || label === "Motionなし") {
-      continue;
-    }
-    if (!canFitMotionWindow(range.startFrame, range.lastFrame, motion)) {
-      continue;
-    }
-    const window = deriveMotionWindow(range.startFrame, range.lastFrame, motion);
-    const segments = [];
-    if (window.preFixFrames > 0) {
+  } else {
+    for (const range of ranges) {
+      const motion = motionByPanelId.get(range.panelId);
+      if (!motion) {
+        continue;
+      }
+      if (!canSampleMotion(range.startFrame, range.lastFrame)) {
+        continue;
+      }
+      const label = motionLabel(motion.from, motion.to);
+      if (!label || label === "静止" || label === "Motionなし") {
+        continue;
+      }
+      if (!canFitMotionWindow(range.startFrame, range.lastFrame, motion)) {
+        continue;
+      }
+      const window = deriveMotionWindow(range.startFrame, range.lastFrame, motion);
+      const segments = [];
+      if (window.preFixFrames > 0) {
+        segments.push({
+          kind: "fix",
+          label: "FIX",
+          startFrame: range.startFrame,
+          lastFrame: window.motionStart - 1,
+        });
+      }
       segments.push({
-        kind: "fix",
-        label: "FIX",
+        kind: "motion",
+        label,
+        startFrame: window.motionStart,
+        lastFrame: window.motionLast,
+      });
+      if (window.postFixFrames > 0) {
+        segments.push({
+          kind: "fix",
+          label: "FIX",
+          startFrame: window.motionLast + 1,
+          lastFrame: range.lastFrame,
+        });
+      }
+      cameraRuns.push({
+        panelId: range.panelId,
+        label,
         startFrame: range.startFrame,
-        lastFrame: window.motionStart - 1,
-      });
-    }
-    segments.push({
-      kind: "motion",
-      label,
-      startFrame: window.motionStart,
-      lastFrame: window.motionLast,
-    });
-    if (window.postFixFrames > 0) {
-      segments.push({
-        kind: "fix",
-        label: "FIX",
-        startFrame: window.motionLast + 1,
         lastFrame: range.lastFrame,
+        motionStart: window.motionStart,
+        motionLast: window.motionLast,
+        segments,
       });
     }
-    cameraRuns.push({
-      panelId: range.panelId,
-      label,
-      startFrame: range.startFrame,
-      lastFrame: range.lastFrame,
-      motionStart: window.motionStart,
-      motionLast: window.motionLast,
-      segments,
-    });
   }
 
   const sheetTotal = sheetCountForDuration(cut.durationFrames);

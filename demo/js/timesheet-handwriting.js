@@ -9,7 +9,7 @@ import {
   pointToSegmentDistance as handwritingPointToSegmentDistance,
   polylineStrokeHitsPoint,
   renderPolylineStrokes,
-} from "./handwriting-core.js?v=ts-core-1";
+} from "./handwriting-core.js?v=ts-core-1&cr723=1&cr724=1";
 import {
   dispatchDrawingShortcut,
   isEditableDrawingTarget,
@@ -37,14 +37,19 @@ import {
   bindPanelDrawingViewport,
   paintStroke,
   pointFromPointer,
-} from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+} from "./drawing-editor.js?v=p-exp-2&cr498=1&cr500=1&cr675=1&cr677=1&cr678=1&cr679=1&cr723=1&cr724=1";
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "./timesheet-layout.js?v=ts-0";
 
 export const TIMESHEET_INK_TOOL_PEN = "pen";
 export const TIMESHEET_INK_TOOL_ERASER = "eraser";
-export const TIMESHEET_INK_WIDTH_THIN = 0.0016;
-export const TIMESHEET_INK_WIDTH_MEDIUM = 0.003;
-export const TIMESHEET_INK_WIDTH_THICK = 0.006;
+export const TIMESHEET_INK_WIDTH_THIN = 0.0004;
+export const TIMESHEET_INK_WIDTH_MEDIUM = 0.0008;
+export const TIMESHEET_INK_WIDTH_THICK = 0.0015;
+// Frozen pre-150.723 pen widths. Eraser cursor scale stays independent of
+// the current pen settings.
+export const TIMESHEET_INK_ERASER_CURSOR_PEN_WIDTH_THIN = 0.0016;
+export const TIMESHEET_INK_ERASER_CURSOR_PEN_WIDTH_MEDIUM = 0.003;
+export const TIMESHEET_INK_ERASER_CURSOR_PEN_WIDTH_THICK = 0.006;
 export const TIMESHEET_INK_WIDTH = TIMESHEET_INK_WIDTH_MEDIUM;
 export const TIMESHEET_INK_WIDTHS = [
   TIMESHEET_INK_WIDTH_THIN,
@@ -181,9 +186,28 @@ export function toTimesheetInkPaperPoint(point) {
 //   eraserBase(S) + penWidth(S) / 2
 // then one screen radius on the short displayed axis so the ring stays
 // a true circle.
+export function timesheetInkPixelWidth(normalizedWidth, canvasWidth) {
+  const width = Number(normalizedWidth);
+  const canvas = Number(canvasWidth);
+  const unit = Number.isFinite(width) && width > 0 ? width : TIMESHEET_INK_WIDTH;
+  const px = Number.isFinite(canvas) && canvas > 0 ? canvas : 1;
+  return unit * px;
+}
+
+function timesheetEraserCursorPenWidth(size) {
+  const next = normalizeTimesheetInkSize(size);
+  if (next === TIMESHEET_INK_SIZE_THIN) {
+    return TIMESHEET_INK_ERASER_CURSOR_PEN_WIDTH_THIN;
+  }
+  if (next === TIMESHEET_INK_SIZE_THICK) {
+    return TIMESHEET_INK_ERASER_CURSOR_PEN_WIDTH_THICK;
+  }
+  return TIMESHEET_INK_ERASER_CURSOR_PEN_WIDTH_MEDIUM;
+}
+
 export function timesheetEraserCursorRadius(size) {
   const next = normalizeTimesheetInkSize(size);
-  return timesheetPartialEraseHitRadius(timesheetInkWidthFromSize(next), {
+  return timesheetPartialEraseHitRadius(timesheetEraserCursorPenWidth(next), {
     eraserSize: next,
   });
 }
@@ -331,7 +355,7 @@ export function paintTimesheetStrokeWithDrawingEditor(ctx, stroke, width, height
   }));
   paintStroke(ctx, {
     tool: "pen",
-    size: Math.max(1, (Number(stroke?.width) || TIMESHEET_INK_WIDTH) * width),
+    size: timesheetInkPixelWidth(stroke?.width, width),
     color: TIMESHEET_INK_COLOR,
     points,
   });
@@ -940,12 +964,57 @@ export function bindTimesheetHandwritingOverlay({
   }
 
   function penPixelSize() {
-    return Math.max(1, (session.getPenWidth?.() ?? 0.003) * (canvas.width || 1));
+    return timesheetInkPixelWidth(
+      session.getPenWidth?.() ?? TIMESHEET_INK_WIDTH,
+      canvas.width || 1,
+    );
   }
 
   function eraserPixelSize() {
     const radius = timesheetEraserCursorRadius(session.getEraserSize?.() ?? "medium");
     return Math.max(1, radius * 2 * Math.min(canvas.width || 1, canvas.height || 1));
+  }
+
+  let lastEraserCursor = null;
+
+  function syncTimesheetEraserClass(eraserActive) {
+    canvas.classList?.toggle?.("is-eraser", Boolean(eraserActive));
+  }
+
+  function paintTimesheetEraserCursor(ctx, pointerEvent, { spaceHeld = false, panning = false } = {}) {
+    const tool = session.getTool?.() ?? TIMESHEET_INK_TOOL_PEN;
+    const eraserActive = tool === TIMESHEET_INK_TOOL_ERASER && !spaceHeld && !panning;
+    syncTimesheetEraserClass(eraserActive);
+    lastEraserCursor = null;
+    if (!eraserActive || !pointerEvent) {
+      return;
+    }
+    const rect = paperRect();
+    const display = timesheetEraserCursorFromPointer(pointerEvent, rect, {
+      tool,
+      eraserSize: session.getEraserSize?.() ?? TIMESHEET_INK_SIZE_MEDIUM,
+    });
+    if (!display) {
+      return;
+    }
+    lastEraserCursor = display;
+    const scaleX = (canvas.width || 1) / Math.max(1, Number(rect.width) || 1);
+    const scaleY = (canvas.height || 1) / Math.max(1, Number(rect.height) || 1);
+    const scale = Math.min(scaleX, scaleY);
+    ctx.save?.();
+    ctx.beginPath?.();
+    ctx.arc?.(
+      display.x * scaleX,
+      display.y * scaleY,
+      display.r * scale,
+      0,
+      Math.PI * 2,
+    );
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.lineWidth = Math.max(1, scale);
+    ctx.setLineDash?.([4 * scale, 3 * scale]);
+    ctx.stroke?.();
+    ctx.restore?.();
   }
 
   if (widthGroup) {
@@ -1004,17 +1073,29 @@ export function bindTimesheetHandwritingOverlay({
     getStrokeColor() {
       return TIMESHEET_INK_COLOR;
     },
-    replay(ctx, { activeStroke } = {}) {
+    replay(ctx, { activeStroke, pointerEvent, spaceHeld, panning } = {}) {
       if (!sizeCanvas()) {
         return;
       }
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      for (const stroke of session.committedStrokes?.() ?? session.strokes()) {
+      const committed = session.committedStrokes?.() ?? session.strokes();
+      const erasing = activeStroke?.tool === TIMESHEET_INK_TOOL_ERASER;
+      const visible = erasing
+        ? applyTimesheetPartialErase(
+            committed,
+            normalizePoints(activeStroke.points),
+            {
+              eraserSize: activeStroke.sizeToken ?? session.getEraserSize?.(),
+            },
+          ).strokes
+        : committed;
+      for (const stroke of visible) {
         paintTimesheetStrokeWithDrawingEditor(ctx, stroke, canvas.width, canvas.height);
       }
-      if (activeStroke) {
+      if (activeStroke && !erasing) {
         paintStroke(ctx, activeStroke);
       }
+      paintTimesheetEraserCursor(ctx, pointerEvent, { spaceHeld, panning });
       if (widthGroup) {
         widthGroup.hidden = false;
       }
@@ -1094,7 +1175,7 @@ export function bindTimesheetHandwritingOverlay({
       ink.redraw();
     },
     getEraserCursor() {
-      return null;
+      return lastEraserCursor;
     },
     getZoom() {
       return viewport.getZoom();
@@ -1117,6 +1198,7 @@ export function bindTimesheetHandwritingOverlay({
       ink.dispose();
       viewport.dispose();
       session.setOverlayInProgress?.(false);
+      lastEraserCursor = null;
       canvas.classList?.toggle?.("is-eraser", false);
       canvas.classList?.toggle?.("is-panning", false);
       canvas.classList?.toggle?.("is-grabbing", false);

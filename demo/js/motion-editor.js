@@ -6,7 +6,7 @@ import {
   parseScalePercentInput,
   resolveMotionAtFrame,
   scaleToPercent,
-} from "./motion-store.js?v=fw-1";
+} from "./motion-store.js?v=fw-1&cr721=1";
 import {
   OUTPUT_ASPECT,
   clampPose,
@@ -114,6 +114,7 @@ export function createMotionEditor(rootEl, options) {
   let draftTo = null;
   let activeKey = "start";
   let lastPanelId = null;
+  let lastCutId = null;
   let lastRangeKey = null;
   let previewLocalFrame = 0;
   let previewDetailOpen = false;
@@ -604,9 +605,17 @@ export function createMotionEditor(rootEl, options) {
     view = nextView;
     draftFrom = null;
     draftTo = null;
-    if (!nextView?.panelId || nextView.panelId !== lastPanelId) {
+    if (nextView?.cutMotion) {
+      lastPanelId = nextView?.panelId ?? null;
+      if (!nextView?.cutId || nextView.cutId !== lastCutId) {
+        activeKey = "start";
+        lastCutId = nextView?.cutId ?? null;
+        lastRangeKey = null;
+      }
+    } else if (!nextView?.panelId || nextView.panelId !== lastPanelId) {
       activeKey = "start";
       lastPanelId = nextView?.panelId ?? null;
+      lastCutId = nextView?.cutId ?? null;
       lastRangeKey = null;
     }
     const rangeKey = hasRange()

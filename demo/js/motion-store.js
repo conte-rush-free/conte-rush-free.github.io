@@ -17,15 +17,38 @@ export function fixFramesOf(motion) {
   };
 }
 
+export function isLegacyPanelMotion(motion) {
+  return Boolean(motion?.panelId);
+}
+
+export function isCutMotion(motion) {
+  return Boolean(motion && !motion.panelId && motion.from && motion.to);
+}
+
+export function isLegacyMotionSet(set) {
+  return (set?.motions ?? []).some(isLegacyPanelMotion);
+}
+
+export function cutMotionOf(set) {
+  if (!set || isLegacyMotionSet(set)) {
+    return null;
+  }
+  const motion = (set.motions ?? []).find(isCutMotion);
+  return motion ? cloneMotion(motion) : null;
+}
+
 function cloneMotion(motion) {
   const { preFixFrames, postFixFrames } = fixFramesOf(motion);
-  return {
-    panelId: motion.panelId,
+  const cloned = {
     from: clonePose(motion.from),
     to: clonePose(motion.to),
     preFixFrames,
     postFixFrames,
   };
+  if (motion.panelId) {
+    cloned.panelId = motion.panelId;
+  }
+  return cloned;
 }
 
 function cloneSet(set) {
@@ -111,7 +134,7 @@ export function validateMotionWindowForRanges(ranges, motion) {
 }
 
 export function validateMotion(motion) {
-  if (!motion?.panelId) {
+  if (motion?.panelId !== undefined && motion?.panelId !== null && !motion.panelId) {
     return { ok: false, message: "Panelが見つかりません。" };
   }
   const from = validatePose(motion.from);
@@ -157,7 +180,7 @@ export function motionsEqual(a, b) {
   const af = fixFramesOf(a);
   const bf = fixFramesOf(b);
   return (
-    a.panelId === b.panelId &&
+    (a.panelId ?? null) === (b.panelId ?? null) &&
     posesEqual(a.from, b.from) &&
     posesEqual(a.to, b.to) &&
     af.preFixFrames === bf.preFixFrames &&
@@ -354,6 +377,14 @@ export function createMotionStore() {
     return motion ? cloneMotion(motion) : null;
   }
 
+  function getCut(cutId) {
+    return cutMotionOf(sets.get(cutId));
+  }
+
+  function isLegacyCut(cutId) {
+    return isLegacyMotionSet(sets.get(cutId));
+  }
+
   function listByCutId(cutId) {
     const current = sets.get(cutId);
     return current ? current.motions.map(cloneMotion) : [];
@@ -370,6 +401,22 @@ export function createMotionStore() {
     }
     const current = ensureSet(cutId);
     const next = cloneMotion(motion);
+    if (!next.panelId) {
+      if (isLegacyMotionSet(current) && current.motions.length > 0) {
+        return {
+          ok: false,
+          message: "旧形式のPanel MotionがあるCutへ、Cut Motionを自動では書き込みません。",
+        };
+      }
+      current.motions = [next];
+      return { ok: true, motion: cloneMotion(next) };
+    }
+    if (current.motions.some(isCutMotion)) {
+      return {
+        ok: false,
+        message: "Cut MotionがあるCutへ、旧形式のPanel Motionは書き込みません。",
+      };
+    }
     const index = current.motions.findIndex((item) => item.panelId === next.panelId);
     if (index === -1) {
       current.motions.push(next);
@@ -379,9 +426,26 @@ export function createMotionStore() {
     return { ok: true, motion: cloneMotion(next) };
   }
 
+  function upsertCut(cutId, motion) {
+    return upsert(cutId, {
+      from: motion.from,
+      to: motion.to,
+      preFixFrames: motion.preFixFrames,
+      postFixFrames: motion.postFixFrames,
+    });
+  }
+
+  function removeCut(cutId) {
+    const current = sets.get(cutId);
+    if (!current || isLegacyMotionSet(current)) {
+      return false;
+    }
+    return sets.delete(cutId);
+  }
+
   function remove(cutId, panelId) {
     const current = sets.get(cutId);
-    if (!current) {
+    if (!current || !isLegacyMotionSet(current)) {
       return false;
     }
     const next = current.motions.filter((item) => item.panelId !== panelId);
@@ -409,10 +473,14 @@ export function createMotionStore() {
 
   return {
     get,
+    getCut,
+    isLegacyCut,
     listByCutId,
     listAll,
     upsert,
+    upsertCut,
     remove,
+    removeCut,
     removeByCutId,
     removePanelFromAll,
     clear,

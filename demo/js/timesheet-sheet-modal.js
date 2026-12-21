@@ -1,6 +1,6 @@
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from "./timesheet-layout.js?v=ts-0";
 import { paintTimesheetOnto } from "./timesheet-renderer.js?v=ts-ink-1";
-import { renderHandwriting } from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr681=1&cr682=1&cr683=1";
+import { renderHandwriting } from "./timesheet-handwriting.js?v=p-integrity-1&cr669b=1&cr671=1&cr672=1&cr673=1&cr674=1&cr675=1&cr677=1&cr678=1&cr679=1&cr724=1&cr745=1";
 
 export const TIMESHEET_SHEET_DISPLAY_PX_PER_MM = 4;
 

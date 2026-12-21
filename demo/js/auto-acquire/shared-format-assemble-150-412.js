@@ -243,7 +243,7 @@ export function assembleCutsFromPreanalysis(pre, extras = {}) {
     },
     reach: { A: true, B: false, C: false, D: false, E: false },
     stopAt: "shared-format-assemble-150-414",
-    stopReasons: ["基本範囲のあと、有効尺の最終行で終端し、一意なCut 1より前は登録しない。"],
+    stopReasons: ["基本範囲のあと、有効尺の最終行で終端する。Cut 1判定では開始もPanel所属も外さない。"],
     existingLost: 0,
     ownerChangedN: 0,
     splitByProvisionalN: 0,

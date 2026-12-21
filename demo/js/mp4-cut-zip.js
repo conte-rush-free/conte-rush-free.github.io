@@ -4,7 +4,7 @@ import {
   exportFileName,
   mp4CutExportFolderName,
   uniqueOccupiedName,
-} from "./mp4-exporter.js?v=p-mp4-cut-1";
+} from "./mp4-exporter.js?v=p-mp4-cut-1&cr721=1&cr745=1";
 
 export const MP4_CUT_ZIP_MIME = "application/zip";
 export const MP4_CUT_ZIP_STORE = 0;
